@@ -22,6 +22,7 @@ interface KVNamespace {
 type Env = {
 	ASSETS: { fetch(req: Request): Promise<Response> };
 	RATE_LIMIT_KV?: KVNamespace;
+	COMMIT_KV?: KVNamespace;
 	// Secrets
 	DISCORD_WEBHOOK?: string;
 	TURNSTILE_SECRET?: string;
@@ -29,9 +30,10 @@ type Env = {
 	VITE_LASTFM_API_KEY?: string;
 	LASTFM_USER?: string;
 	VITE_LASTFM_USER?: string;
-	// Git commit exposed via env (set in CI or CF vars)
-	COMMIT_SHA?: string;
-	VITE_COMMIT_SHA?: string;
+	// GitHub commit lookup
+	GITHUB_TOKEN?: string;
+	REPO_URL?: string;
+	VITE_REPO_URL?: string;
 };
 
 const MEMORY_WINDOW_MS = 60_000;
@@ -140,15 +142,15 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
 
 	const errors: string[] = [];
 	const validate = (
-		name: string,
+		field: string,
 		v: unknown,
 		o: { min?: number; max?: number; required?: boolean },
 	) => {
-		if (typeof v !== 'string') return `${name} invalid`;
+		if (typeof v !== 'string') return `${field} invalid`;
 		const s = v.trim();
-		if (o.required && !s) return `${name} required`;
-		if (o.min && s.length < o.min) return `${name} too short`;
-		if (o.max && s.length > o.max) return `${name} too long`;
+		if (o.required && !s) return `${field} required`;
+		if (o.min && s.length < o.min) return `${field} too short`;
+		if (o.max && s.length > o.max) return `${field} too long`;
 		return null;
 	};
 	for (const err of [
@@ -260,8 +262,7 @@ async function handleLastfm(_request: Request, env: Env): Promise<Response> {
 	}
 }
 
-async function handlePlacement(request: Request, env?: Env): Promise<Response> {
-	// Prefer platform-provided header if available
+async function handlePlacement(request: Request): Promise<Response> {
 	const hdr =
 		request.headers.get('cf-placement') ||
 		request.headers.get('CF-Placement') ||
@@ -272,9 +273,6 @@ async function handlePlacement(request: Request, env?: Env): Promise<Response> {
 	const country = (cf as { country?: string }).country || null;
 	const city = (cf as { city?: string }).city || null;
 	const ray = request.headers.get('cf-ray') || null;
-	const commit =
-		((env?.VITE_COMMIT_SHA || env?.COMMIT_SHA || '') as string).slice(0, 7) ||
-		null;
 	return new Response(
 		JSON.stringify({
 			placement: hdr || colo || 'dev',
@@ -283,7 +281,6 @@ async function handlePlacement(request: Request, env?: Env): Promise<Response> {
 			city,
 			httpHeader: hdr || null,
 			ray,
-			commit,
 		}),
 		{
 			headers: {
@@ -315,6 +312,151 @@ async function serveAssetWithSpaFallback(
 	return env.ASSETS.fetch(indexReq);
 }
 
+// Simple in-memory cache if KV binding isn't present
+const COMMIT_CACHE_TTL_MS = 60_000;
+let commitCacheValue: string | null = null;
+let commitCacheAt = 0;
+
+async function handleCommit(_request: Request, env: Env): Promise<Response> {
+	const repoUrl = env.REPO_URL || env.VITE_REPO_URL;
+	if (!repoUrl)
+		return new Response(
+			JSON.stringify({ commit: null, url: null, full: null }),
+			{
+				headers: {
+					'Content-Type': 'application/json',
+					'Cache-Control': 'no-store',
+				},
+			},
+		);
+	let owner = '';
+	let repo = '';
+	try {
+		const u = new URL(repoUrl);
+		const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+		if (parts.length >= 2) {
+			[owner, repo] = [parts[0], parts[1]];
+		}
+	} catch {}
+	if (!owner || !repo) return json(400, { error: 'Invalid REPO_URL' });
+
+	// Try KV cache first
+	const kv = env.COMMIT_KV || env.RATE_LIMIT_KV;
+	const cacheKey = `commit:latest:${owner}/${repo}`;
+	if (kv) {
+		try {
+			const raw = await kv.get(cacheKey);
+			if (raw) {
+				// Back-compat: accept either plain short SHA string, or JSON payload
+				try {
+					const parsed = JSON.parse(raw) as {
+						commit?: string | null;
+						url?: string | null;
+						full?: string | null;
+					};
+					return new Response(
+						JSON.stringify({
+							commit: parsed.commit ?? null,
+							url: parsed.url ?? null,
+							full: parsed.full ?? null,
+						}),
+						{
+							headers: {
+								'Content-Type': 'application/json',
+								'Cache-Control': 'public, max-age=30',
+							},
+						},
+					);
+				} catch {
+					const base = `https://github.com/${owner}/${repo}/commit/${raw}`;
+					return new Response(
+						JSON.stringify({ commit: raw, url: base, full: null }),
+						{
+							headers: {
+								'Content-Type': 'application/json',
+								'Cache-Control': 'public, max-age=30',
+							},
+						},
+					);
+				}
+			}
+		} catch {}
+	} else {
+		// Fallback to process memory cache
+		if (commitCacheValue && Date.now() - commitCacheAt < COMMIT_CACHE_TTL_MS) {
+			const base = `https://github.com/${owner}/${repo}/commit/${commitCacheValue}`;
+			return new Response(
+				JSON.stringify({ commit: commitCacheValue, url: base, full: null }),
+				{
+					headers: {
+						'Content-Type': 'application/json',
+						'Cache-Control': 'public, max-age=15',
+					},
+				},
+			);
+		}
+	}
+
+	const headers: Record<string, string> = {
+		Accept: 'application/vnd.github+json',
+		'User-Agent': 'portfolio-worker',
+	};
+	if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+
+	try {
+		const gh = await fetch(
+			`https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`,
+			{ headers },
+		);
+		if (!gh.ok) return json(gh.status, { error: 'Upstream error' });
+		const commits = (await gh.json()) as Array<{
+			sha?: string;
+			html_url?: string;
+		}>;
+		const full = commits?.[0]?.sha || '';
+		const htmlUrl = commits?.[0]?.html_url || null;
+		const short = full ? full.slice(0, 7) : null;
+		// Populate caches on success
+		if (short) {
+			if (kv) {
+				try {
+					const toCache = JSON.stringify({
+						commit: short,
+						full,
+						url:
+							htmlUrl ||
+							(full
+								? `https://github.com/${owner}/${repo}/commit/${full}`
+								: null),
+					});
+					await kv.put(cacheKey, toCache, { expirationTtl: 60 });
+				} catch {}
+			} else {
+				commitCacheValue = short;
+				commitCacheAt = Date.now();
+			}
+		}
+
+		return new Response(
+			JSON.stringify({
+				commit: short,
+				full: full || null,
+				url:
+					htmlUrl ||
+					(full ? `https://github.com/${owner}/${repo}/commit/${full}` : null),
+			}),
+			{
+				headers: {
+					'Content-Type': 'application/json',
+					'Cache-Control': short ? 'public, max-age=30' : 'no-store',
+				},
+			},
+		);
+	} catch {
+		return json(500, { error: 'Fetch failed' });
+	}
+}
+
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
@@ -333,7 +475,13 @@ export default {
 		if (url.pathname === '/api/placement') {
 			if (request.method === 'OPTIONS')
 				return corsify(new Response('', { status: 204 }));
-			const res = await handlePlacement(request, env);
+			const res = await handlePlacement(request);
+			return corsify(res);
+		}
+		if (url.pathname === '/api/commit') {
+			if (request.method === 'OPTIONS')
+				return corsify(new Response('', { status: 204 }));
+			const res = await handleCommit(request, env);
 			return corsify(res);
 		}
 		return serveAssetWithSpaFallback(request, env);

@@ -68,9 +68,9 @@ Important values:
   - DISCORD_WEBHOOK – Discord webhook for contact form
   - TURNSTILE_SECRET – Turnstile secret (optional)
   - LASTFM_API_KEY, LASTFM_USER – enable Last.fm proxy
-- Commit display
-  - VITE_COMMIT_SHA or COMMIT_SHA – if set, footer shows this short SHA
-  - If not set, the client falls back to GitHub’s public API to fetch the latest short SHA when VITE_REPO_URL is public.
+Commit display
+- Preferred: set `REPO_URL` (or `VITE_REPO_URL`) and `GITHUB_TOKEN` on the Worker; the client hits `/api/commit` which uses the token server-side and returns the short SHA (works for private repos).
+- Fallback: if no token, the client will call GitHub’s public API when `VITE_REPO_URL` is public.
 
 APIs (Worker)
 -------------
@@ -89,6 +89,10 @@ All endpoints are CORS-enabled for this site.
 
 - GET /api/placement
   - Returns Cloudflare placement info (header or colo/country/city) and the commit short SHA when available
+
+- GET /api/commit
+  - Returns `{ commit: '<short_sha>' }` by querying GitHub server-side using `REPO_URL`/`VITE_REPO_URL` and optional `GITHUB_TOKEN`.
+  - If `GITHUB_TOKEN` is not set and the repo is private, this will return 401/403/404 depending on GitHub’s response; the client will then attempt the public fallback if enabled.
 
 Security headers / CSP
 ----------------------

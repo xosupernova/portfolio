@@ -15,6 +15,8 @@
     "dev:diag": "vite dev -c vite.spa.config.ts --port 5176 --host --open /diag.html",
     "cf:workers:dev": "pnpm build:worker && wrangler dev",
     "cf:workers:deploy": "pnpm build:worker && wrangler deploy",
+    "wrangler": "wrangler",
+    "cf:kv:create:commit": "wrangler kv:namespace create COMMIT_KV",
     "generate:index": "node scripts/generate-index.mjs",
     "test": "vitest run",
     "format": "biome format --write",
@@ -38,11 +40,11 @@
     "@tailwindcss/postcss": "^4.1.14",
     "@tailwindcss/vite": "^4.1.14",
     "@tanstack/react-form": "^1.23.5",
-    "@tanstack/react-router": "^1.132.31",
-    "@tanstack/react-router-devtools": "^1.132.31",
+    "@tanstack/react-router": "^1.132.41",
+    "@tanstack/react-router-devtools": "^1.132.41",
     "@tanstack/react-router-with-query": "^1.130.17",
-    "@tanstack/react-start": "^1.132.32",
-    "@tanstack/router-plugin": "^1.132.31",
+    "@tanstack/react-start": "^1.132.43",
+    "@tanstack/router-plugin": "^1.132.41",
     "@types/js-cookie": "^3.0.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -69,10 +71,10 @@
     "@vitejs/plugin-react": "^4.7.0",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
-    "vite": "^7.1.8",
+    "vite": "^7.1.9",
     "vitest": "^3.2.4",
     "web-vitals": "^4.2.4",
-    "wrangler": "^4.41.0"
+    "wrangler": "^4.42.0"
   },
   "packageManager": "pnpm@10.18.0+sha512.e804f889f1cecc40d572db084eec3e4881739f8dec69c0ff10d2d1beff9a4e309383ba27b5b750059d7f4c149535b6cd0d2cb1ed3aeb739239a4284a68f40cfa"
 }

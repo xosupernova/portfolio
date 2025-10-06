@@ -46,6 +46,7 @@ export function Footer() {
 	);
 	const [placement, setPlacement] = useState<string>('dev');
 	const [commit, setCommit] = useState<string | null>(null);
+	const [commitUrl, setCommitUrl] = useState<string | null>(null);
 	useEffect(() => {
 		let aborted = false;
 		(async () => {
@@ -56,11 +57,9 @@ export function Footer() {
 				if (!res.ok) throw new Error(String(res.status));
 				const json = (await res.json()) as {
 					placement?: string;
-					commit?: string;
 				};
 				if (!aborted) {
 					setPlacement(json?.placement || 'dev');
-					setCommit(json?.commit || null);
 				}
 			} catch {
 				if (!aborted) setPlacement('dev');
@@ -71,11 +70,30 @@ export function Footer() {
 		};
 	}, []);
 
-	// If commit wasn't provided by the Worker/env, try public GitHub API as a fallback
+	// Try Worker proxy first, then fall back to public GitHub API for public repos
 	useEffect(() => {
 		let aborted = false;
 		(async () => {
-			if (commit || !env.VITE_REPO_URL) return;
+			if (commit) return;
+			// 1) Try server-side proxy (works with private repos using a server token)
+			try {
+				const r = await fetch('/api/commit', {
+					headers: { Accept: 'application/json' },
+				});
+				if (r.ok) {
+					const j = (await r.json()) as {
+						commit?: string | null;
+						url?: string | null;
+					};
+					if (!aborted && j?.commit) {
+						setCommit(j.commit);
+						if (j.url) setCommitUrl(j.url);
+						return;
+					}
+				}
+			} catch {}
+			// 2) Public GitHub API fallback (requires VITE_REPO_URL and public repo)
+			if (!env.VITE_REPO_URL) return;
 			try {
 				const u = new URL(env.VITE_REPO_URL);
 				const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
@@ -89,7 +107,13 @@ export function Footer() {
 				if (!commitsRes.ok) return;
 				const commits = (await commitsRes.json()) as Array<{ sha?: string }>;
 				const full = commits?.[0]?.sha || '';
-				if (!aborted && full) setCommit(full.slice(0, 7));
+				if (!aborted && full) {
+					setCommit(full.slice(0, 7));
+					// Set a fully-qualified commit URL using the full SHA
+					setCommitUrl(
+						`${env.VITE_REPO_URL.replace(/\/$/, '')}/commit/${full}`,
+					);
+				}
 			} catch {}
 		})();
 		return () => {
@@ -100,27 +124,36 @@ export function Footer() {
 		<footer className="w-full fixed left-0 bottom-0 z-50 bg-[#232a32]/95 backdrop-blur text-white py-6 text-center text-sm select-none">
 			{/* Edge placement and commit in the footer corner */}
 			<div className="absolute right-2 bottom-2 sm:right-3 sm:bottom-3 text-xs opacity-60 hover:opacity-100 transition-opacity flex items-center gap-2">
-				{commit && env.VITE_REPO_URL ? (
-					<a
-						className="font-mono underline decoration-dotted decoration-1"
-						href={`${env.VITE_REPO_URL.replace(/\/$/, '')}/commit/${commit}`}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						Commit: {commit}
-					</a>
-				) : commit ? (
-					<button
-						type="button"
-						title="Copy commit hash"
-						className="font-mono opacity-80 hover:opacity-100"
-						onClick={() =>
-							navigator.clipboard?.writeText(commit).catch(() => {})
-						}
-					>
-						Commit: {commit}
-					</button>
-				) : null}
+				{commit
+					? (() => {
+							const href =
+								commitUrl ||
+								(env.VITE_REPO_URL
+									? `${env.VITE_REPO_URL.replace(/\/$/, '')}/commit/${commit}`
+									: null);
+							return href ? (
+								<a
+									className="font-mono underline decoration-1"
+									href={href}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									Commit: {commit}
+								</a>
+							) : (
+								<button
+									type="button"
+									title="Copy commit hash"
+									className="font-mono opacity-80 hover:opacity-100"
+									onClick={() =>
+										navigator.clipboard?.writeText(commit).catch(() => {})
+									}
+								>
+									Commit: {commit}
+								</button>
+							);
+						})()
+					: null}
 				<span className="font-mono">Edge: {placement}</span>
 			</div>
 			<div className="mb-2">&copy; 2024 - {currentYear} Nova Bowley</div>

@@ -23,6 +23,14 @@ binding = "ASSETS"
 binding = "RATE_LIMIT_KV"
 id = "774fcd06999c4941addc72d16aa46280"
 
+# KV binding for commit caching (optional but recommended)
+# Create the namespace and bind it (one-time):
+#   wrangler kv:namespace create COMMIT_KV
+# Then set the returned id below.
+[[kv_namespaces]]
+binding = "COMMIT_KV"
+id = "7f083b5da0f7419eb93625d46b2d1498"
+
 [vars]
 # Any non-secret vars (client-exposed must be prefixed VITE_*)
 LASTFM_USER = "xo_supernova" # non-secret username for Last.fm proxy
@@ -35,6 +43,8 @@ VITE_APP_DESCRIPTION = "Personal portfolio for Nova Bowley"
 VITE_APP_AUTHOR = "Nova Bowley"
 VITE_APP_AUTHOR_SHORT = "Nova"
 VITE_REPO_URL = "https://github.com/xosupernova/portfolio"
+# Server-side URL used by /api/commit (works with private repos). If omitted, falls back to VITE_REPO_URL.
+REPO_URL = "https://github.com/xosupernova/portfolio"
 VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAA6w1M7_zbGeb8tc" # set if using Turnstile widget
 VITE_SOCIALS_GITHUB = "https://github.com/xosupernova"
 VITE_SOCIALS_DISCORD = "https://discord.com/users/895595833540636682"
@@ -50,6 +60,7 @@ VITE_ENABLE_DEVTOOLS = "false"      # set true to expose TanStack Router devtool
 # Secrets (set via: wrangler secret put DISCORD_WEBHOOK, TURNSTILE_SECRET, VITE_SENTRY_AUTH_TOKEN, etc.)
 # DISCORD_WEBHOOK
 # TURNSTILE_SECRET
+# GITHUB_TOKEN  # used by /api/commit to query GitHub server-side
 # VITE_SENTRY_AUTH_TOKEN
 
 
