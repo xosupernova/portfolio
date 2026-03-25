@@ -1,9 +1,10 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import * as SelectPrimitive from '@radix-ui/react-select';
 import type { ComponentProps } from 'react';
+import { Icon } from '@/components';
 
 import { cn } from '@/lib/utils';
 

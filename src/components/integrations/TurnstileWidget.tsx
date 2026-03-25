@@ -1,8 +1,9 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import { useEffect, useRef } from 'react';
+import { Icon } from '@/components';
 
 export type TurnstileStatus = 'idle' | 'loading' | 'rendered' | 'error';
 

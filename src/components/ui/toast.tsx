@@ -3,10 +3,10 @@
  */
 'use client';
 
-import { Icon } from '@iconify/react';
 import * as ToastPrimitives from '@radix-ui/react-toast';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
+import { Icon } from '@/components';
 import { cn } from '@/lib/utils';
 
 export const ToastProvider = ToastPrimitives.Provider;

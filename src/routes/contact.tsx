@@ -1,9 +1,9 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import { createFileRoute } from '@tanstack/react-router';
-import { ContactForm } from '@/components';
+import { ContactForm, Icon } from '@/components';
 import { env } from '@/env';
 import { makeHead, resolveAbsUrl } from '@/lib/head';
 
