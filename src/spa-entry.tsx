@@ -22,7 +22,7 @@ import './styles/app.css';
 		if (stored === 'light') isDark = false;
 		else if (stored === 'dark') isDark = true;
 		document.documentElement.classList.toggle('dark', isDark);
-	} catch (e) {
+	} catch (_e) {
 		// ignore errors
 	}
 })();

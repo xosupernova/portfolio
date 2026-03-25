@@ -159,7 +159,7 @@ export function NowPlaying() {
 			imageSrc = track.image;
 			if (track.nowPlaying) {
 				const ts = Math.floor(Date.now() / 10000); // change every 10s to align with poll
-				// biome-ignore lint/style/useTemplate: false positive
+				// biome-ignore lint/style/useTemplate: cache busting needs string concat
 				imageSrc += (imageSrc.includes('?') ? '&' : '?') + 'ts=' + ts;
 			}
 		}

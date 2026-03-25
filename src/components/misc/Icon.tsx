@@ -9,6 +9,7 @@ const ICON_CACHE = new Map<string, string>();
 
 async function fetchIcon(icon: string): Promise<string> {
 	if (ICON_CACHE.has(icon)) {
+		// biome-ignore lint/style/noNonNullAssertion: value is guaranteed to exist
 		return ICON_CACHE.get(icon)!;
 	}
 
@@ -80,6 +81,7 @@ export function Icon({
 			{...props}
 			suppressHydrationWarning
 			style={style}
+			// biome-ignore lint/security/noDangerouslySetInnerHtml: trusted SVG from Iconify API
 			dangerouslySetInnerHTML={{ __html: svg }}
 		/>
 	);

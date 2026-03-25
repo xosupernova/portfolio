@@ -22,7 +22,7 @@ function getInitialTheme(): Theme {
 		if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
 			return 'dark';
 		}
-	} catch (e) {
+	} catch (_e) {
 		// ignore
 	}
 	return 'light';
@@ -41,6 +41,7 @@ export function useTheme() {
 		setTheme((current) => {
 			const next = current === 'dark' ? 'light' : 'dark';
 			// Set both cookie and localStorage
+			// biome-ignore lint/suspicious/noDocumentCookie: cookie needed for SSR theme detection
 			document.cookie = `theme=${next};path=/;max-age=31536000`;
 			localStorage.setItem('theme', next);
 			document.documentElement.classList.toggle('dark', next === 'dark');
