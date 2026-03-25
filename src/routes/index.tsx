@@ -11,15 +11,13 @@ const NowPlaying = React.lazy(() => import('@/components/media/NowPlaying'));
 function NowPlayingHome() {
 	return (
 		<div className="min-h-[60vh] flex flex-col items-center justify-center gap-12">
-			{
-				<h1 className="text-5xl font-extrabold text-center mx-auto text-black dark:text-white">
-					<Typing />
-				</h1>
-			}
+			<h1 className="text-5xl font-extrabold text-center mx-auto text-black dark:text-white">
+				<Typing />
+			</h1>
 			<React.Suspense
 				fallback={<div className="text-sm opacity-60">Loading music…</div>}
 			>
-				<div className="relative flex justify-center items-center w-full mt-2 text-lg min-h-20">
+				<div className="flex justify-center w-full mt-2">
 					<NowPlaying />
 				</div>
 			</React.Suspense>

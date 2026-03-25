@@ -3,6 +3,14 @@
 */
 @import "../styles.css";
 
+/* Iconify icon web component */
+iconify-icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: middle;
+}
+
 /* Markdown content niceties */
 .markdown img {
 	max-width: 100%;

@@ -170,14 +170,14 @@ export function NowPlaying() {
 			href={track.url}
 			target="_blank"
 			rel="noopener noreferrer"
-			className="now-playing bg-gray-800 flex items-center gap-4 p-6 rounded-xl shadow-2xl transition-colors hover:bg-gray-700"
+			className="now-playing bg-gray-800 flex items-center gap-2 p-2 rounded-xl shadow-2xl transition-colors hover:bg-gray-700"
 			title={track.album ? `Album: ${track.album}` : undefined}
 		>
 			{imageSrc ? (
 				<img
 					src={imageSrc || ''}
 					alt={track.album || 'Album Art'}
-					className="w-16 h-16 object-cover rounded shadow"
+					className="w-10 h-10 object-cover rounded shadow shrink-0"
 					loading="lazy"
 					referrerPolicy="no-referrer"
 					onError={() => {
@@ -185,20 +185,22 @@ export function NowPlaying() {
 					}}
 				/>
 			) : (
-				<div className="w-40 h-40 flex items-center justify-center bg-gray-200 dark:bg-gray-800 rounded shadow text-2xl">
+				<div className="w-10 h-10 flex items-center justify-center bg-gray-200 dark:bg-gray-800 rounded shadow shrink-0 text-lg">
 					<span role="img" aria-label="music">
 						🎵
 					</span>
 				</div>
 			)}
-			<div className="flex flex-col">
-				<span className="font-semibold">
+			<div className="flex flex-col min-w-0" style={{ maxWidth: '200px' }}>
+				<span className="font-semibold text-xs truncate">
 					{track.name}
 					{track.nowPlaying && (
-						<span className="ml-2 text-xs text-green-600">(Now Playing)</span>
+						<span className="ml-1 text-xs text-green-600 shrink-0">
+							(Now Playing)
+						</span>
 					)}
 				</span>
-				<span className="text-sm text-gray-300 dark:text-gray-300">
+				<span className="text-xs text-gray-300 dark:text-gray-300 truncate">
 					{track.artist}
 				</span>
 			</div>
