@@ -1,8 +1,9 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
-import { useEffect, useMemo, useState } from 'react';
+
+import { useEffect, useState } from 'react';
+import { Icon } from '@/components';
 import { env } from '@/env';
 
 const currentYear = new Date().getFullYear();
@@ -39,12 +40,12 @@ const POWER_PHRASES: PowerPhrase[] = [
 ];
 
 export function Footer() {
-	// Random selection on each page load/refresh.
-	const phrase = useMemo(
-		() => POWER_PHRASES[Math.floor(Math.random() * POWER_PHRASES.length)],
-		[],
-	);
+	const [phrase, setPhrase] = useState<PowerPhrase>(POWER_PHRASES[0]);
 	const [placement, setPlacement] = useState<string>('dev');
+
+	useEffect(() => {
+		setPhrase(POWER_PHRASES[Math.floor(Math.random() * POWER_PHRASES.length)]);
+	}, []);
 	const [commit, setCommit] = useState<string | null>(null);
 	const [commitUrl, setCommitUrl] = useState<string | null>(null);
 	useEffect(() => {

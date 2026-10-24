@@ -1,11 +1,18 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import { useState } from 'react';
 import { z } from 'zod';
 import type { TurnstileStatus } from '@/components';
-import { Button, Input, Label, Textarea, TurnstileWidget } from '@/components';
+import {
+	Button,
+	Icon,
+	Input,
+	Label,
+	Textarea,
+	TurnstileWidget,
+} from '@/components';
 
 interface ContactFormProps {
 	turnstileSiteKey?: string;

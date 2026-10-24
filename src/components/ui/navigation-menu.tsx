@@ -3,9 +3,9 @@
  */
 'use client';
 
-import { Icon } from '@iconify/react';
 import * as Nav from '@radix-ui/react-navigation-menu';
 import * as React from 'react';
+import { Icon } from '@/components';
 import { cn } from '@/lib/utils';
 
 // Prefer long-form names when available; fall back to short primitives.

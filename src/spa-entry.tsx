@@ -11,6 +11,22 @@ import { createRouter } from './router.spa';
 // Ensure base styles (normally injected via head on SSR) are loaded.
 import './styles/app.css';
 
+// Initialize theme before React mounts
+(function initTheme() {
+	try {
+		const stored = localStorage.getItem('theme');
+		const prefersDark = window.matchMedia(
+			'(prefers-color-scheme: dark)',
+		).matches;
+		let isDark = prefersDark;
+		if (stored === 'light') isDark = false;
+		else if (stored === 'dark') isDark = true;
+		document.documentElement.classList.toggle('dark', isDark);
+	} catch (_e) {
+		// ignore errors
+	}
+})();
+
 const router = createRouter();
 
 // Sentry removed

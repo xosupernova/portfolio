@@ -1,7 +1,7 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import { Link } from '@tanstack/react-router';
 import {
 	Dialog,
@@ -9,12 +9,11 @@ import {
 	DialogDescription,
 	DialogTitle,
 	DialogTrigger,
-	MobileThemeButton,
+	Icon,
 	NavigationMenu,
 	NavigationMenuItem,
 	NavigationMenuLink,
 	NavigationMenuList,
-	ThemeToggle,
 } from '@/components';
 import { env } from '@/env';
 
@@ -68,7 +67,7 @@ export default function Header({ forceDesktop }: HeaderProps) {
 					</NavigationMenu>
 				</nav>
 				<div className="flex items-center gap-3 justify-end">
-					<ThemeToggle forceDesktop={forceDesktop} />
+					{/* <ThemeToggle forceDesktop={forceDesktop} /> */}
 					<Dialog>
 						<DialogTrigger
 							className="lg:hidden inline-flex items-center justify-center rounded-md p-2 text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
@@ -98,9 +97,11 @@ export default function Header({ forceDesktop }: HeaderProps) {
 									))}
 								</ul>
 							</nav>
+							{/* Theme toggle disabled
 							<div className="flex gap-3">
 								<MobileThemeButton />
 							</div>
+							*/}
 						</DialogContent>
 					</Dialog>
 				</div>

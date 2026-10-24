@@ -2,54 +2,58 @@
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
 
-import Cookies from 'js-cookie';
 import { useCallback, useEffect, useState } from 'react';
 
 export type Theme = 'light' | 'dark';
 
+function getInitialTheme(): Theme {
+	if (typeof window === 'undefined') return 'light';
+	try {
+		// Check cookie first (set by SSR)
+		const match = document.cookie.match(/(?:^|; )theme=([^;]+)/);
+		if (match) {
+			const theme = decodeURIComponent(match[1]) as Theme;
+			if (theme === 'light' || theme === 'dark') return theme;
+		}
+		// Fallback to localStorage
+		const stored = localStorage.getItem('theme');
+		if (stored === 'light' || stored === 'dark') return stored;
+		// Fallback to system preference
+		if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+			return 'dark';
+		}
+	} catch (_e) {
+		// ignore
+	}
+	return 'light';
+}
+
 export function useTheme() {
-	const [mounted, setMounted] = useState(false);
 	const [theme, setTheme] = useState<Theme>('light');
 
-	// read initial theme once
 	useEffect(() => {
-		try {
-			const m =
-				typeof document !== 'undefined'
-					? document.cookie.match(/(?:^|; )theme=([^;]+)/)
-					: null;
-			const prefersDark =
-				typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-					? window.matchMedia('(prefers-color-scheme: dark)').matches
-					: false;
-			const initial = m
-				? (decodeURIComponent(m[1]) as Theme)
-				: prefersDark
-					? 'dark'
-					: 'light';
-			setTheme(initial);
-			if (typeof document !== 'undefined') {
-				document.documentElement.classList.toggle('dark', initial === 'dark');
-			}
-			Cookies.set('theme', initial, { expires: 365, path: '/' });
-		} catch {
-			// swallow any SSR/test errors
-		} finally {
-			setMounted(true);
-		}
+		const initial = getInitialTheme();
+		setTheme(initial);
+		document.documentElement.classList.toggle('dark', initial === 'dark');
 	}, []);
 
-	// apply theme changes
-	useEffect(() => {
-		if (!mounted) return;
-		document.documentElement.classList.toggle('dark', theme === 'dark');
-		Cookies.set('theme', theme, { expires: 365, path: '/' });
-	}, [theme, mounted]);
+	const toggle = useCallback(() => {
+		setTheme((current) => {
+			const next = current === 'dark' ? 'light' : 'dark';
+			// Set both cookie and localStorage
+			// biome-ignore lint/suspicious/noDocumentCookie: cookie needed for SSR theme detection
+			document.cookie = `theme=${next};path=/;max-age=31536000`;
+			localStorage.setItem('theme', next);
+			document.documentElement.classList.toggle('dark', next === 'dark');
+			return next;
+		});
+	}, []);
 
-	const toggle = useCallback(
-		() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
-		[],
-	);
-
-	return { mounted, theme, isDark: theme === 'dark', setTheme, toggle };
+	return {
+		mounted: true,
+		theme,
+		isDark: theme === 'dark',
+		setTheme,
+		toggle,
+	};
 }

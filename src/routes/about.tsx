@@ -1,8 +1,9 @@
 /**
  *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
  */
-import { Icon } from '@iconify/react';
+
 import { createFileRoute } from '@tanstack/react-router';
+import { Icon } from '@/components';
 import { makeHead, resolveAbsUrl } from '@/lib/head';
 
 function RouteComponent() {

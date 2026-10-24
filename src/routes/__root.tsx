@@ -315,7 +315,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: needed for early theme set
 					dangerouslySetInnerHTML={{
-						__html: `(() => {try {const m=document.cookie.match(/(?:^|; )theme=([^;]+)/);const raw=m?decodeURIComponent(m[1]):null;const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;let wantDark=prefersDark;if(raw==='light') wantDark=false; else if(raw==='dark') wantDark=true; document.documentElement.classList.toggle('dark',wantDark);}catch(e){}})();`,
+						__html: `(() => {try {const m=document.cookie.match(/(?:^|; )theme=([^;]+)/);const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;let wantDark=prefersDark;if(m){const t=decodeURIComponent(m[1]);if(t==='light') wantDark=false; else if(t==='dark') wantDark=true;} document.documentElement.classList.toggle('dark',wantDark);localStorage.setItem('theme',wantDark?'dark':'light');}catch(e){}})();`,
 					}}
 				/>
 			</head>
