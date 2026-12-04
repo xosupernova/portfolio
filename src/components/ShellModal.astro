@@ -51,17 +51,19 @@ const payload = {
 const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
 ---
 
-<button
-  type="button"
-  data-open-shell
-  aria-label="Open interactive terminal"
-  aria-haspopup="dialog"
-  aria-controls="nova-shell-modal"
-  title="Open terminal (` or Ctrl+K)"
-  class="fixed right-4 bottom-36 z-40 flex size-11 cursor-pointer items-center justify-center rounded-xl border border-black/15 bg-white/85 font-mono text-sm font-bold text-neutral-800 shadow-lg backdrop-blur-md transition hover:scale-105 hover:border-indigo-500/50 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none sm:right-5 dark:border-white/15 dark:bg-[#0e0e12]/85 dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
->
-  <span aria-hidden="true">&gt;_</span>
-</button>
+<div class="pointer-events-none sticky bottom-4 z-40 mb-4 flex justify-end px-4 sm:bottom-5 sm:mb-5 sm:px-5">
+  <button
+    type="button"
+    data-open-shell
+    aria-label="Open interactive terminal"
+    aria-haspopup="dialog"
+    aria-controls="nova-shell-modal"
+    title="Open terminal (` or Ctrl+K)"
+    class="pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-xl border border-black/15 bg-white/85 font-mono text-sm font-bold text-neutral-800 shadow-lg backdrop-blur-md transition hover:scale-105 hover:border-indigo-500/50 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/15 dark:bg-[#0e0e12]/85 dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+  >
+    <span aria-hidden="true">&gt;_</span>
+  </button>
+</div>
 
 <div
   id="nova-shell-modal"

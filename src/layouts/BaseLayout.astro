@@ -48,10 +48,12 @@ const ogImageURL = new URL(ogImage, baseUrl);
   </head>
   <body class="flex min-h-screen flex-col bg-gradient-to-br from-gray-50 via-white to-gray-200 text-black antialiased dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-800 dark:text-white">
     <Header />
-    <main class="w-full flex-1 pb-40">
-      <slot />
+    <main class="flex w-full flex-1 flex-col">
+      <div class="w-full flex-1">
+        <slot />
+      </div>
+      <ShellModal />
     </main>
     <Footer />
-    <ShellModal />
   </body>
 </html>

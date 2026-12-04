@@ -1,55 +1,51 @@
 ---
 import Icon from '@components/Icon.astro';
-import { POWERED_BY_VARIANTS, SITE } from '@/data/site';
+import { NAV_ITEMS, POWERED_BY_VARIANTS, SITE } from '@/data/site';
 
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="fixed bottom-0 left-0 z-50 w-full bg-[#232a32]/95 py-6 text-center text-sm text-white backdrop-blur select-none">
-  <div class="mb-2">
-    {`© ${SITE.startYear} - ${currentYear} ${SITE.author}`}
-  </div>
+<footer class="w-full border-t border-black/5 bg-white/60 backdrop-blur select-none dark:border-white/5 dark:bg-black/30">
+  <div class="container mx-auto flex flex-col items-center justify-between gap-2.5 px-4 py-4 text-xs text-neutral-600 sm:flex-row dark:text-neutral-400">
+    <span>{`© ${SITE.startYear} - ${currentYear} ${SITE.author}`}</span>
 
-  <div class="mb-2 flex flex-wrap items-center justify-center gap-2">
-    <span>Powered by</span>
-    {POWERED_BY_VARIANTS.map((parts, idx) => (
-      <span
-        data-powered-by-variant
-        class:list={[
-          'items-center gap-2 italic',
-          idx === 0 ? 'inline-flex' : 'hidden',
-        ]}
-      >
-        {parts.map((part) =>
-          typeof part === 'string' ? (
-            <span>{part}</span>
-          ) : (
-            <Icon
-              name={part.icon}
-              class={['inline-block size-6 align-middle', part.className]
-                .filter(Boolean)
-                .join(' ')}
-            />
-          ),
-        )}
-      </span>
-    ))}
-  </div>
+    <div class="flex flex-wrap items-center justify-center gap-1.5">
+      <span>Powered by</span>
+      {POWERED_BY_VARIANTS.map((parts, idx) => (
+        <span
+          data-powered-by-variant
+          class:list={[
+            'items-center gap-1.5 italic',
+            idx === 0 ? 'inline-flex' : 'hidden',
+          ]}
+        >
+          {parts.map((part) =>
+            typeof part === 'string' ? (
+              <span>{part}</span>
+            ) : (
+              <Icon
+                name={part.icon}
+                class={['inline-block size-5 align-middle', part.className]
+                  .filter(Boolean)
+                  .join(' ')}
+              />
+            ),
+          )}
+        </span>
+      ))}
+    </div>
 
-  <nav class="mt-2 flex justify-center gap-6" aria-label="Footer navigation">
-    <a href="/" class="flex items-center gap-1 hover:underline">
-      <Icon name="line-md:home" class="size-6" />
-      <span>Home</span>
-    </a>
-    <a href="/about" class="flex items-center gap-1 hover:underline">
-      <Icon name="line-md:account" class="size-6" />
-      <span>About</span>
-    </a>
-    <a href="/contact" class="flex items-center gap-1 hover:underline">
-      <Icon name="line-md:phone" class="size-6" />
-      <span>Contact</span>
-    </a>
-  </nav>
+    <nav class="flex items-center gap-4" aria-label="Footer navigation">
+      {NAV_ITEMS.map((item) => (
+        <a
+          href={item.href}
+          class="transition-colors hover:text-black dark:hover:text-white"
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  </div>
 </footer>
 
 <script>
