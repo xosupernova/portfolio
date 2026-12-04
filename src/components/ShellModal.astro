@@ -1370,7 +1370,19 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
         return;
       }
 
-      if (e.key === '`' && !e.ctrlKey && !e.metaKey && !e.altKey && !isOpen) {
+      const isBackquote =
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        (e.code === 'Backquote' || e.key === '`');
+
+      if (isBackquote) {
+        if (isOpen) {
+          e.preventDefault();
+          closeModal();
+          return;
+        }
         const target = e.target as HTMLElement | null;
         const tag = target?.tagName;
         if (

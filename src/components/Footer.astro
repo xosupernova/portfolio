@@ -6,13 +6,6 @@ const currentYear = new Date().getFullYear();
 ---
 
 <footer class="fixed bottom-0 left-0 z-50 w-full bg-[#232a32]/95 py-6 text-center text-sm text-white backdrop-blur select-none">
-  <div class="absolute right-2 bottom-2 flex items-center gap-2 text-xs opacity-60 transition-opacity hover:opacity-100 sm:right-3 sm:bottom-3">
-    <span data-commit-slot class="hidden"></span>
-    <span class="font-mono">
-      Edge: <span data-edge-placement>dev</span>
-    </span>
-  </div>
-
   <div class="mb-2">
     {`© ${SITE.startYear} - ${currentYear} ${SITE.author}`}
   </div>
@@ -59,7 +52,7 @@ const currentYear = new Date().getFullYear();
   </nav>
 </footer>
 
-<script define:vars={{ repoUrl: SITE.repoUrl }}>
+<script>
   const poweredVariants = Array.from(
     document.querySelectorAll('[data-powered-by-variant]'),
   );
@@ -69,60 +62,5 @@ const currentYear = new Date().getFullYear();
       el.classList.toggle('hidden', idx !== pick);
       el.classList.toggle('inline-flex', idx === pick);
     });
-  }
-
-  const edgeEl = document.querySelector('[data-edge-placement]');
-  if (edgeEl) {
-    fetch('/api/placement', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && typeof data.placement === 'string') {
-          edgeEl.textContent = data.placement;
-        }
-      })
-      .catch(() => {
-        // Keep default 'dev'
-      });
-  }
-
-  const commitSlot = document.querySelector('[data-commit-slot]');
-  if (commitSlot) {
-    const renderCommit = (sha, url) => {
-      if (!sha) return;
-      commitSlot.innerHTML = '';
-      commitSlot.classList.remove('hidden');
-      const href =
-        url || (repoUrl ? `${repoUrl.replace(/\/$/, '')}/commit/${sha}` : null);
-      if (href) {
-        const a = document.createElement('a');
-        a.className = 'font-mono underline decoration-1';
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = `Commit: ${sha}`;
-        commitSlot.appendChild(a);
-      } else {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.title = 'Copy commit hash';
-        btn.className = 'font-mono opacity-80 hover:opacity-100';
-        btn.textContent = `Commit: ${sha}`;
-        btn.addEventListener('click', () => {
-          navigator.clipboard?.writeText(sha).catch(() => {});
-        });
-        commitSlot.appendChild(btn);
-      }
-    };
-
-    fetch('/api/commit', { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.commit) {
-          renderCommit(data.commit, data.url);
-        }
-      })
-      .catch(() => {
-        // Silently ignore commit fetch errors
-      });
   }
 </script>
