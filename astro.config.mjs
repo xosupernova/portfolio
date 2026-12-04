@@ -19,6 +19,12 @@ export default defineConfig({
         strictDynamic: true,
         resources: ["'self'", 'https://challenges.cloudflare.com'],
       },
+      styleDirective: {
+        resources: [
+          { resource: "'self'", kind: 'element' },
+          { resource: "'unsafe-inline'", kind: 'attribute' },
+        ],
+      },
       directives: [
         "default-src 'self'",
         "base-uri 'none'",
