@@ -1,0 +1,1389 @@
+---
+import { getCollection } from 'astro:content';
+import {
+  ABOUT_HIGHLIGHTS,
+  NAV_ITEMS,
+  SITE,
+  SKILL_GROUPS,
+  SOCIALS,
+} from '@/data/site';
+
+const projects = (
+  await getCollection('projects', ({ data }) => !data.draft)
+).sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+const hostname = (() => {
+  try {
+    return new URL(SITE.url).host;
+  } catch {
+    return 'n0va.dev';
+  }
+})();
+
+const payload = {
+  host: hostname,
+  author: SITE.author,
+  shortAuthor: SITE.shortAuthor,
+  description: SITE.description,
+  url: SITE.url,
+  repoUrl: SITE.repoUrl,
+  highlights: [...ABOUT_HIGHLIGHTS],
+  nav: NAV_ITEMS.map(({ label, href }) => ({ label, href })),
+  socials: SOCIALS.map(({ label, href }) => ({ label, href })),
+  skills: SKILL_GROUPS.map((g) => ({
+    title: g.title,
+    items: g.items.map((i) => i.label),
+  })),
+  projects: projects.map((p) => ({
+    slug: p.id,
+    title: p.data.title,
+    description: p.data.description,
+    tags: p.data.tags,
+    repo:
+      p.data.owner && p.data.repo
+        ? `https://github.com/${p.data.owner}/${p.data.repo}`
+        : null,
+    homepage: p.data.homepage ?? null,
+    featured: p.data.featured,
+  })),
+};
+
+const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
+---
+
+<button
+  type="button"
+  data-open-shell
+  aria-label="Open interactive terminal"
+  aria-haspopup="dialog"
+  aria-controls="nova-shell-modal"
+  title="Open terminal (` or Ctrl+K)"
+  class="fixed right-4 bottom-36 z-40 flex size-11 cursor-pointer items-center justify-center rounded-xl border border-black/15 bg-white/85 font-mono text-sm font-bold text-neutral-800 shadow-lg backdrop-blur-md transition hover:scale-105 hover:border-indigo-500/50 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none sm:right-5 dark:border-white/15 dark:bg-[#0e0e12]/85 dark:text-neutral-200 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+>
+  <span aria-hidden="true">&gt;_</span>
+</button>
+
+<div
+  id="nova-shell-modal"
+  data-shell-modal
+  role="dialog"
+  aria-modal="true"
+  aria-label="Interactive terminal"
+  aria-hidden="true"
+  class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6"
+>
+  <div
+    data-shell-window
+    class="relative flex h-[min(80vh,620px)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0e]/92 text-neutral-200 shadow-2xl ring-1 ring-white/5 backdrop-blur-xl transition-all duration-200"
+  >
+    <div class="flex shrink-0 items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5 select-none">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-shell-close
+            aria-label="Close terminal"
+            class="size-3 cursor-pointer rounded-full bg-rose-500/85 transition hover:bg-rose-400"
+          ></button>
+          <span
+            class="size-3 rounded-full bg-amber-400/85"
+            aria-hidden="true"
+          ></span>
+          <button
+            type="button"
+            data-shell-expand
+            aria-label="Toggle expanded terminal size"
+            class="size-3 cursor-pointer rounded-full bg-emerald-500/85 transition hover:bg-emerald-400"
+          ></button>
+        </div>
+        <span data-shell-title class="font-mono text-xs text-neutral-400">
+          {`guest@${hostname}: ~`}
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <kbd class="hidden rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400 sm:inline-block">
+          esc
+        </kbd>
+        <button
+          type="button"
+          data-shell-close
+          aria-label="Close terminal"
+          class="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-neutral-400 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:outline-none"
+        >
+          <span aria-hidden="true" class="text-base leading-none">
+            &times;
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      data-shell-scroll
+      class="shell-scroll flex-1 overflow-y-auto px-4 py-4 font-mono text-[13px] leading-relaxed sm:px-5 sm:text-sm"
+    >
+      <div data-shell-output class="space-y-1.5"></div>
+
+      <form data-shell-form class="mt-2 flex items-center gap-2">
+        <label for="nova-shell-input" class="sr-only">
+          Terminal command
+        </label>
+        <span data-shell-prompt class="shrink-0 select-none"></span>
+        <input
+          id="nova-shell-input"
+          data-shell-input
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          class="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-neutral-100 caret-indigo-400 outline-none placeholder:text-neutral-600 sm:text-sm"
+          placeholder="type help..."
+        />
+      </form>
+    </div>
+  </div>
+</div>
+
+<script
+  type="application/json"
+  data-shell-payload
+  is:inline
+  set:html={serializedPayload}
+/>
+<script>
+  interface ShellProject {
+    slug: string;
+    title: string;
+    description: string;
+    tags: string[];
+    repo: string | null;
+    homepage: string | null;
+    featured: boolean;
+  }
+
+  interface ShellPayload {
+    host: string;
+    author: string;
+    shortAuthor: string;
+    description: string;
+    url: string;
+    repoUrl: string;
+    highlights: string[];
+    nav: { label: string; href: string }[];
+    socials: { label: string; href: string }[];
+    skills: { title: string; items: string[] }[];
+    projects: ShellProject[];
+  }
+
+  interface NowPlayingResponse {
+    track: {
+      name: string;
+      artist: string;
+      album?: string;
+      url?: string;
+      nowPlaying: boolean;
+      progressMs?: number;
+      durationMs?: number;
+    } | null;
+  }
+
+  interface PlacementResponse {
+    placement?: string;
+    colo?: string | null;
+    country?: string | null;
+    city?: string | null;
+    ray?: string | null;
+  }
+
+  interface CommitResponse {
+    commit?: string | null;
+    full?: string | null;
+    url?: string | null;
+  }
+
+  const modal = document.querySelector<HTMLElement>('[data-shell-modal]');
+  const win = document.querySelector<HTMLElement>('[data-shell-window]');
+  const titleEl = document.querySelector<HTMLElement>('[data-shell-title]');
+  const scrollEl = document.querySelector<HTMLElement>('[data-shell-scroll]');
+  const outputEl = document.querySelector<HTMLElement>('[data-shell-output]');
+  const formEl = document.querySelector<HTMLFormElement>('[data-shell-form]');
+  const promptEl = document.querySelector<HTMLElement>('[data-shell-prompt]');
+  const inputEl =
+    document.querySelector<HTMLInputElement>('[data-shell-input]');
+  const payloadEl = document.querySelector<HTMLScriptElement>(
+    '[data-shell-payload]',
+  );
+
+  if (
+    modal &&
+    win &&
+    titleEl &&
+    scrollEl &&
+    outputEl &&
+    formEl &&
+    promptEl &&
+    inputEl &&
+    payloadEl?.textContent
+  ) {
+    const data = JSON.parse(payloadEl.textContent) as ShellPayload;
+    const cwd =
+      window.location.pathname === '/'
+        ? '~'
+        : `~${window.location.pathname.replace(/\/+$/, '')}`;
+
+    const HISTORY_STORAGE_KEY = 'nova-shell:history';
+    const TRANSCRIPT_STORAGE_KEY = 'nova-shell:transcript';
+    const MAX_HISTORY = 50;
+    const MAX_TRANSCRIPT_NODES = 120;
+
+    type SerializedNode =
+      | string
+      | {
+          tag: 'div' | 'span' | 'a';
+          cls?: string;
+          href?: string;
+          ext?: boolean;
+          children?: SerializedNode[];
+        };
+
+    const loadHistory = (): string[] => {
+      try {
+        const raw = sessionStorage.getItem(HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw) as unknown;
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .filter((item): item is string => typeof item === 'string')
+          .slice(-MAX_HISTORY);
+      } catch {
+        return [];
+      }
+    };
+
+    const saveHistory = () => {
+      try {
+        sessionStorage.setItem(
+          HISTORY_STORAGE_KEY,
+          JSON.stringify(history.slice(-MAX_HISTORY)),
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const serializeNode = (node: Node): SerializedNode | null => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.textContent ?? '';
+      }
+      if (!(node instanceof HTMLElement)) return null;
+      const tag = node.tagName.toLowerCase();
+      if (tag !== 'div' && tag !== 'span' && tag !== 'a') return null;
+
+      const entry: {
+        tag: 'div' | 'span' | 'a';
+        cls?: string;
+        href?: string;
+        ext?: boolean;
+        children?: SerializedNode[];
+      } = { tag };
+
+      if (node.className) entry.cls = node.className;
+      if (tag === 'a') {
+        const href = node.getAttribute('href') ?? '';
+        if (
+          href.startsWith('/') ||
+          href.startsWith('https://') ||
+          href.startsWith('mailto:')
+        ) {
+          entry.href = href;
+        }
+        if (node.getAttribute('target') === '_blank') {
+          entry.ext = true;
+        }
+      }
+
+      const kids: SerializedNode[] = [];
+      for (const child of Array.from(node.childNodes)) {
+        const serialized = serializeNode(child);
+        if (serialized !== null) kids.push(serialized);
+      }
+      if (kids.length > 0) entry.children = kids;
+      return entry;
+    };
+
+    const deserializeNode = (entry: SerializedNode): Node | null => {
+      if (typeof entry === 'string') {
+        return document.createTextNode(entry);
+      }
+      if (
+        !entry ||
+        typeof entry !== 'object' ||
+        (entry.tag !== 'div' && entry.tag !== 'span' && entry.tag !== 'a')
+      ) {
+        return null;
+      }
+      const el = document.createElement(entry.tag);
+      if (typeof entry.cls === 'string') el.className = entry.cls;
+      if (entry.tag === 'a' && typeof entry.href === 'string') {
+        if (
+          entry.href.startsWith('/') ||
+          entry.href.startsWith('https://') ||
+          entry.href.startsWith('mailto:')
+        ) {
+          el.setAttribute('href', entry.href);
+        }
+        if (entry.ext) {
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener noreferrer');
+        }
+      }
+      if (Array.isArray(entry.children)) {
+        for (const child of entry.children) {
+          const domChild = deserializeNode(child);
+          if (domChild) el.appendChild(domChild);
+        }
+      }
+      return el;
+    };
+
+    const saveTranscript = () => {
+      try {
+        const nodes = Array.from(outputEl.childNodes)
+          .slice(-MAX_TRANSCRIPT_NODES)
+          .map(serializeNode)
+          .filter((n): n is SerializedNode => n !== null);
+        sessionStorage.setItem(TRANSCRIPT_STORAGE_KEY, JSON.stringify(nodes));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const restoreTranscript = (): boolean => {
+      try {
+        const raw = sessionStorage.getItem(TRANSCRIPT_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw) as unknown;
+        if (!Array.isArray(parsed) || parsed.length === 0) return false;
+        outputEl.textContent = '';
+        for (const item of parsed as SerializedNode[]) {
+          const node = deserializeNode(item);
+          if (node) outputEl.appendChild(node);
+        }
+        return outputEl.childNodes.length > 0;
+      } catch {
+        return false;
+      }
+    };
+
+    const clearTranscript = () => {
+      outputEl.textContent = '';
+      try {
+        sessionStorage.removeItem(TRANSCRIPT_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    let isOpen = false;
+    let isExpanded = false;
+    let initialized = false;
+    let lastFocused: HTMLElement | null = null;
+    const history: string[] = loadHistory();
+    let historyIdx = history.length;
+    let draftInput = '';
+
+    const COMMAND_LIST: { name: string; desc: string }[] = [
+      { name: 'help', desc: 'list commands' },
+      { name: 'whoami', desc: `about ${data.author}` },
+      { name: 'projects', desc: 'list featured & published projects' },
+      { name: 'cat', desc: 'inspect a project (cat <slug>)' },
+      { name: 'skills', desc: 'languages, frameworks & software' },
+      { name: 'spotify', desc: 'live now-playing track from Spotify' },
+      { name: 'edge', desc: 'Cloudflare Workers edge & placement info' },
+      { name: 'commit', desc: 'latest deployed GitHub commit' },
+      { name: 'ping', desc: `measure live HTTP RTT to ${data.host}` },
+      { name: 'fastfetch', desc: 'system & stack summary' },
+      { name: 'socials', desc: 'social profiles & contact links' },
+      { name: 'goto', desc: 'navigate to <home|about|projects|contact>' },
+      { name: 'theme', desc: 'switch theme (theme <dark|light|toggle>)' },
+      { name: 'clear', desc: 'clear terminal output' },
+      { name: 'exit', desc: 'close terminal' },
+    ];
+
+    const ALL_COMMANDS = [
+      ...COMMAND_LIST.map((c) => c.name),
+      'ls',
+      'cd',
+      'contact',
+      'music',
+      'nowplaying',
+      'placement',
+      'version',
+      'neofetch',
+      'pwd',
+      'date',
+      'uname',
+      'echo',
+      'sudo',
+      'quit',
+    ];
+
+    const ROUTE_ALIASES: Record<string, string> = {
+      '~': '/',
+      '/': '/',
+      home: '/',
+      index: '/',
+      about: '/about',
+      '/about': '/about',
+      projects: '/projects',
+      '/projects': '/projects',
+      contact: '/contact',
+      '/contact': '/contact',
+    };
+
+    const makeSpan = (text: string, className?: string): HTMLSpanElement => {
+      const span = document.createElement('span');
+      if (className) span.className = className;
+      span.textContent = text;
+      return span;
+    };
+
+    const makeLink = (
+      label: string,
+      href: string,
+      external = false,
+      className = 'text-indigo-400 underline decoration-indigo-400/40 underline-offset-2 transition hover:text-indigo-300',
+    ): HTMLAnchorElement => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = label;
+      a.className = className;
+      if (external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      return a;
+    };
+
+    const renderPromptNode = (): DocumentFragment => {
+      const frag = document.createDocumentFragment();
+      frag.appendChild(makeSpan(`guest@${data.host}`, 'text-indigo-400'));
+      frag.appendChild(makeSpan(':', 'text-neutral-500'));
+      frag.appendChild(makeSpan(cwd, 'text-emerald-400'));
+      frag.appendChild(makeSpan('$', 'text-indigo-400'));
+      return frag;
+    };
+
+    const updatePrompt = () => {
+      titleEl.textContent = `guest@${data.host}: ${cwd}`;
+      promptEl.textContent = '';
+      promptEl.appendChild(renderPromptNode());
+    };
+
+    const scrollToBottom = () => {
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    };
+
+    const appendLine = (
+      content?: string | Node | (string | Node)[],
+      className = 'text-neutral-300 break-words',
+    ): HTMLDivElement => {
+      const line = document.createElement('div');
+      line.className = className;
+      if (typeof content === 'string') {
+        line.textContent = content;
+      } else if (Array.isArray(content)) {
+        for (const part of content) {
+          line.appendChild(
+            typeof part === 'string' ? document.createTextNode(part) : part,
+          );
+        }
+      } else if (content) {
+        line.appendChild(content);
+      }
+      outputEl.appendChild(line);
+      scrollToBottom();
+      return line;
+    };
+
+    const appendCommandEcho = (raw: string) => {
+      const row = document.createElement('div');
+      row.className = 'mt-2 flex flex-wrap items-baseline break-all';
+      const promptSpan = document.createElement('span');
+      promptSpan.className = 'shrink-0';
+      promptSpan.appendChild(renderPromptNode());
+      row.appendChild(promptSpan);
+      row.appendChild(makeSpan(' ', 'whitespace-pre'));
+      row.appendChild(makeSpan(raw, 'text-neutral-100'));
+      outputEl.appendChild(row);
+      scrollToBottom();
+    };
+
+    const appendHelpTable = () => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'space-y-0.5 pl-1';
+      for (const cmd of COMMAND_LIST) {
+        const row = document.createElement('div');
+        row.className =
+          'grid grid-cols-[9.5ch_1fr] gap-3 sm:grid-cols-[11ch_1fr]';
+        row.appendChild(makeSpan(cmd.name, 'text-indigo-400'));
+        row.appendChild(makeSpan(cmd.desc, 'text-neutral-300'));
+        wrapper.appendChild(row);
+      }
+      outputEl.appendChild(wrapper);
+      scrollToBottom();
+    };
+
+    const renderBanner = () => {
+      appendLine([
+        makeSpan(data.host, 'font-semibold text-indigo-400'),
+        makeSpan(
+          `  ${data.author} — Web Developer & Systems Administrator`,
+          'text-neutral-100',
+        ),
+      ]);
+      const skillTotal = data.skills.reduce(
+        (sum, g) => sum + g.items.length,
+        0,
+      );
+      appendLine(
+        `${data.projects.length} projects | ${skillTotal} skills | Astro 7 + Cloudflare Workers | type help`,
+        'text-neutral-400',
+      );
+    };
+
+    const formatMs = (ms: number): string => {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    };
+
+    const formatBar = (progressMs: number, durationMs: number): string => {
+      const width = 16;
+      const ratio =
+        durationMs > 0 ? Math.min(1, Math.max(0, progressMs / durationMs)) : 0;
+      const filled = Math.round(ratio * width);
+      return `[${'█'.repeat(filled)}${'░'.repeat(width - filled)}]`;
+    };
+
+    const setTheme = (mode: 'dark' | 'light') => {
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      try {
+        localStorage.setItem('theme', mode);
+        document.cookie = `theme=${encodeURIComponent(mode)}; path=/; max-age=31536000; SameSite=Lax`;
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const runCommand = async (rawInput: string) => {
+      const trimmed = rawInput.trim();
+      appendCommandEcho(trimmed);
+      if (!trimmed) return;
+
+      if (history[history.length - 1] !== trimmed) {
+        history.push(trimmed);
+        if (history.length > MAX_HISTORY) {
+          history.splice(0, history.length - MAX_HISTORY);
+        }
+        saveHistory();
+      }
+      historyIdx = history.length;
+      draftInput = '';
+
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const argStr = args.join(' ');
+
+      switch (cmd) {
+        case 'help':
+        case '?': {
+          appendHelpTable();
+          break;
+        }
+
+        case 'clear':
+        case 'cls': {
+          clearTranscript();
+          return;
+        }
+
+        case 'exit':
+        case 'quit':
+        case 'q': {
+          closeModal();
+          break;
+        }
+
+        case 'whoami': {
+          appendLine([
+            makeSpan(data.author, 'font-semibold text-white'),
+            makeSpan(` (${data.host})`, 'text-neutral-400'),
+          ]);
+          appendLine(
+            'Web Developer & Systems Administrator building fast web apps with Astro, React, TypeScript, and Cloudflare Workers.',
+            'text-neutral-300',
+          );
+          appendLine([
+            makeSpan('Traits: ', 'text-indigo-400'),
+            makeSpan(data.highlights.join(' · '), 'text-neutral-400'),
+          ]);
+          break;
+        }
+
+        case 'projects':
+        case 'ls': {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'space-y-2 pl-1';
+          for (const p of data.projects) {
+            const block = document.createElement('div');
+            block.className = 'space-y-0.5';
+            const header = document.createElement('div');
+            header.className = 'flex flex-wrap items-baseline gap-2';
+            header.appendChild(
+              makeLink(
+                p.slug,
+                `/projects/${p.slug}`,
+                false,
+                'font-semibold text-indigo-400 hover:underline',
+              ),
+            );
+            header.appendChild(makeSpan(`— ${p.title}`, 'text-neutral-100'));
+            if (p.featured) {
+              header.appendChild(
+                makeSpan('[featured]', 'text-xs text-emerald-400'),
+              );
+            }
+            block.appendChild(header);
+            block.appendChild(
+              makeSpan(p.description, 'block text-neutral-400'),
+            );
+            if (p.tags.length > 0) {
+              block.appendChild(
+                makeSpan(
+                  p.tags.map((t) => `#${t}`).join(' '),
+                  'block text-xs text-neutral-500',
+                ),
+              );
+            }
+            wrapper.appendChild(block);
+          }
+          wrapper.appendChild(
+            makeSpan(
+              'Tip: run `cat <slug>` or `goto projects`',
+              'block pt-1 text-xs text-neutral-500',
+            ),
+          );
+          outputEl.appendChild(wrapper);
+          scrollToBottom();
+          break;
+        }
+
+        case 'cat': {
+          if (!argStr) {
+            appendLine(
+              `Usage: cat <slug> (available: ${data.projects.map((p) => p.slug).join(', ')})`,
+              'text-amber-300',
+            );
+            break;
+          }
+          const slug = argStr.replace(/^\/?(projects\/)?/, '').toLowerCase();
+          if (slug === 'about') {
+            saveTranscript();
+            window.location.href = '/about';
+            return;
+          }
+          const project = data.projects.find(
+            (p) => p.slug.toLowerCase() === slug,
+          );
+          if (!project) {
+            appendLine(
+              `cat: ${argStr}: No such project (try: ${data.projects.map((p) => p.slug).join(', ')})`,
+              'text-rose-400',
+            );
+            break;
+          }
+          appendLine(project.title, 'font-semibold text-white');
+          appendLine(project.description, 'text-neutral-300');
+          if (project.tags.length > 0) {
+            appendLine([
+              makeSpan('Tags:  ', 'text-indigo-400'),
+              makeSpan(project.tags.join(', '), 'text-neutral-300'),
+            ]);
+          }
+          appendLine([
+            makeSpan('Page:  ', 'text-indigo-400'),
+            makeLink(`/projects/${project.slug}`, `/projects/${project.slug}`),
+          ]);
+          if (project.repo) {
+            appendLine([
+              makeSpan('Repo:  ', 'text-indigo-400'),
+              makeLink(project.repo, project.repo, true),
+            ]);
+          }
+          if (project.homepage) {
+            appendLine([
+              makeSpan('Live:  ', 'text-indigo-400'),
+              makeLink(project.homepage, project.homepage, true),
+            ]);
+          }
+          break;
+        }
+
+        case 'skills': {
+          const filter = argStr.toLowerCase();
+          const groups = filter
+            ? data.skills.filter((g) => g.title.toLowerCase().includes(filter))
+            : data.skills;
+          if (groups.length === 0) {
+            appendLine(
+              `skills: no group matching "${argStr}" (try: languages, frameworks, software)`,
+              'text-rose-400',
+            );
+            break;
+          }
+          for (const g of groups) {
+            appendLine(g.title, 'font-semibold text-indigo-400');
+            appendLine(g.items.join(', '), 'pl-2 text-neutral-300');
+          }
+          break;
+        }
+
+        case 'socials':
+        case 'contact': {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'space-y-0.5 pl-1';
+          for (const s of data.socials) {
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-[10ch_1fr] gap-3';
+            row.appendChild(makeSpan(s.label, 'text-indigo-400'));
+            row.appendChild(
+              makeLink(
+                s.href.replace(/^mailto:/, ''),
+                s.href,
+                !s.href.startsWith('mailto:'),
+              ),
+            );
+            wrapper.appendChild(row);
+          }
+          const formRow = document.createElement('div');
+          formRow.className = 'pt-1.5 text-xs text-neutral-400';
+          formRow.appendChild(
+            document.createTextNode('Or send a message via '),
+          );
+          formRow.appendChild(makeLink('/contact', '/contact'));
+          wrapper.appendChild(formRow);
+          outputEl.appendChild(wrapper);
+          scrollToBottom();
+          break;
+        }
+
+        case 'goto':
+        case 'cd': {
+          const target =
+            (argStr || 'home').toLowerCase().replace(/\/+$/, '') || '/';
+          if (target === 'github' || target === 'repo') {
+            appendLine([
+              makeSpan('Opening ', 'text-neutral-400'),
+              makeLink(data.repoUrl, data.repoUrl, true),
+            ]);
+            window.open(data.repoUrl, '_blank', 'noopener,noreferrer');
+            break;
+          }
+          const projectMatch = data.projects.find(
+            (p) =>
+              target === p.slug.toLowerCase() ||
+              target === `projects/${p.slug.toLowerCase()}` ||
+              target === `/projects/${p.slug.toLowerCase()}`,
+          );
+          const resolved =
+            ROUTE_ALIASES[target] ??
+            (projectMatch ? `/projects/${projectMatch.slug}` : null);
+          if (!resolved) {
+            appendLine(
+              `goto: unknown destination "${argStr}" (try: home, about, projects, contact, ${data.projects.map((p) => p.slug).join(', ')})`,
+              'text-rose-400',
+            );
+            break;
+          }
+          appendLine(`Navigating to ${resolved}...`, 'text-emerald-400');
+          saveTranscript();
+          window.location.href = resolved;
+          return;
+        }
+
+        case 'spotify':
+        case 'music':
+        case 'nowplaying': {
+          const status = appendLine(
+            'Fetching /api/now-playing...',
+            'text-neutral-500',
+          );
+          try {
+            const res = await fetch('/api/now-playing', {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+            });
+            const json = (
+              res.ok ? await res.json() : null
+            ) as NowPlayingResponse | null;
+            status.remove();
+            if (!json?.track) {
+              appendLine(
+                'No Spotify track data available right now.',
+                'text-neutral-400',
+              );
+              break;
+            }
+            const t = json.track;
+            appendLine([
+              makeSpan('Status: ', 'text-indigo-400'),
+              makeSpan(
+                t.nowPlaying ? '● Now Playing' : '○ Last Played',
+                t.nowPlaying ? 'text-emerald-400' : 'text-neutral-400',
+              ),
+            ]);
+            appendLine([
+              makeSpan('Track:  ', 'text-indigo-400'),
+              t.url
+                ? makeLink(
+                    t.name,
+                    t.url,
+                    true,
+                    'font-semibold text-white hover:underline',
+                  )
+                : makeSpan(t.name, 'font-semibold text-white'),
+            ]);
+            appendLine([
+              makeSpan('Artist: ', 'text-indigo-400'),
+              makeSpan(t.artist, 'text-neutral-200'),
+            ]);
+            if (t.album) {
+              appendLine([
+                makeSpan('Album:  ', 'text-indigo-400'),
+                makeSpan(t.album, 'text-neutral-300'),
+              ]);
+            }
+            if (
+              t.nowPlaying &&
+              typeof t.progressMs === 'number' &&
+              typeof t.durationMs === 'number' &&
+              t.durationMs > 0
+            ) {
+              appendLine([
+                makeSpan('Time:   ', 'text-indigo-400'),
+                makeSpan(
+                  `${formatBar(t.progressMs, t.durationMs)} ${formatMs(t.progressMs)} / ${formatMs(t.durationMs)}`,
+                  'text-neutral-300',
+                ),
+              ]);
+            }
+          } catch {
+            status.remove();
+            appendLine('Failed to fetch /api/now-playing.', 'text-rose-400');
+          }
+          break;
+        }
+
+        case 'edge':
+        case 'placement': {
+          const status = appendLine(
+            'Querying /api/placement...',
+            'text-neutral-500',
+          );
+          try {
+            const res = await fetch('/api/placement', {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+            });
+            const info = (
+              res.ok ? await res.json() : null
+            ) as PlacementResponse | null;
+            status.remove();
+            if (!info) {
+              appendLine(
+                'Could not read edge placement info.',
+                'text-rose-400',
+              );
+              break;
+            }
+            appendLine([
+              makeSpan('Placement: ', 'text-indigo-400'),
+              makeSpan(info.placement ?? 'unknown', 'text-neutral-200'),
+            ]);
+            if (info.colo) {
+              appendLine([
+                makeSpan('Colo:      ', 'text-indigo-400'),
+                makeSpan(info.colo, 'text-neutral-200'),
+              ]);
+            }
+            if (info.city || info.country) {
+              appendLine([
+                makeSpan('Location:  ', 'text-indigo-400'),
+                makeSpan(
+                  [info.city, info.country].filter(Boolean).join(', '),
+                  'text-neutral-200',
+                ),
+              ]);
+            }
+            if (info.ray) {
+              appendLine([
+                makeSpan('CF-Ray:    ', 'text-indigo-400'),
+                makeSpan(info.ray, 'text-neutral-400'),
+              ]);
+            }
+          } catch {
+            status.remove();
+            appendLine('Failed to query /api/placement.', 'text-rose-400');
+          }
+          break;
+        }
+
+        case 'commit':
+        case 'version': {
+          const status = appendLine(
+            'Querying /api/commit...',
+            'text-neutral-500',
+          );
+          try {
+            const res = await fetch('/api/commit', {
+              headers: { Accept: 'application/json' },
+            });
+            const info = (
+              res.ok ? await res.json() : null
+            ) as CommitResponse | null;
+            status.remove();
+            if (!info?.commit) {
+              appendLine('No commit metadata available.', 'text-neutral-400');
+              break;
+            }
+            appendLine([
+              makeSpan('Commit: ', 'text-indigo-400'),
+              info.url
+                ? makeLink(info.commit, info.url, true)
+                : makeSpan(info.commit, 'text-neutral-200'),
+            ]);
+            if (info.full) {
+              appendLine([
+                makeSpan('SHA:    ', 'text-indigo-400'),
+                makeSpan(info.full, 'text-neutral-500'),
+              ]);
+            }
+          } catch {
+            status.remove();
+            appendLine('Failed to query /api/commit.', 'text-rose-400');
+          }
+          break;
+        }
+
+        case 'ping': {
+          let count = 3;
+          let targetHost = '';
+          for (let i = 0; i < args.length; i++) {
+            const token = args[i];
+            if (token === '-c' && args[i + 1]) {
+              const parsed = Number.parseInt(args[i + 1], 10);
+              if (!Number.isNaN(parsed)) {
+                count = Math.min(10, Math.max(1, parsed));
+              }
+              i++;
+            } else if (!token.startsWith('-')) {
+              targetHost = token;
+            }
+          }
+
+          const normalizedTarget = targetHost
+            .trim()
+            .replace(/^https?:\/\//i, '')
+            .replace(/\/.*$/, '')
+            .toLowerCase();
+
+          const isSelf =
+            !normalizedTarget ||
+            normalizedTarget === data.host.toLowerCase() ||
+            normalizedTarget === window.location.host.toLowerCase();
+
+          if (!isSelf) {
+            appendLine(
+              `ping: only ${data.host} is allowed (usage: ping [-c N])`,
+              'text-rose-400',
+            );
+            break;
+          }
+
+          const samples: number[] = [];
+          appendLine(
+            `PING ${data.host} (/api/placement) — ${count} HTTP probe${count === 1 ? '' : 's'}`,
+            'text-neutral-400',
+          );
+          for (let i = 1; i <= count; i++) {
+            const t0 = performance.now();
+            try {
+              const res = await fetch('/api/placement', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store',
+              });
+              const rtt = performance.now() - t0;
+              samples.push(rtt);
+              const json = (
+                res.ok ? await res.json() : null
+              ) as PlacementResponse | null;
+              const edgeLabel = json?.colo || json?.placement || 'edge';
+              appendLine(
+                `seq=${i} status=${res.status} edge=${edgeLabel} time=${rtt.toFixed(1)} ms`,
+                'text-neutral-200',
+              );
+            } catch {
+              appendLine(`seq=${i} request failed`, 'text-rose-400');
+            }
+          }
+
+          if (samples.length > 0) {
+            const min = Math.min(...samples);
+            const max = Math.max(...samples);
+            const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+            appendLine(
+              `rtt min/avg/max = ${min.toFixed(1)}/${avg.toFixed(1)}/${max.toFixed(1)} ms (${samples.length}/${count} received)`,
+              'text-emerald-400',
+            );
+          }
+          break;
+        }
+
+        case 'fastfetch':
+        case 'neofetch': {
+          const isDark = document.documentElement.classList.contains('dark');
+          const status = appendLine(
+            'Gathering system info...',
+            'text-neutral-500',
+          );
+          const [placementRes, commitRes] = await Promise.all([
+            fetch('/api/placement', {
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+            })
+              .then((r) =>
+                r.ok ? (r.json() as Promise<PlacementResponse>) : null,
+              )
+              .catch(() => null),
+            fetch('/api/commit', { headers: { Accept: 'application/json' } })
+              .then((r) =>
+                r.ok ? (r.json() as Promise<CommitResponse>) : null,
+              )
+              .catch(() => null),
+          ]);
+          status.remove();
+
+          const rows: [string, string][] = [
+            ['Host', data.host],
+            ['Owner', data.author],
+            ['Stack', 'Astro 7 · Tailwind CSS v4 · TypeScript'],
+            ['Runtime', 'Cloudflare Workers (Smart Placement)'],
+            ['Edge', placementRes?.colo || placementRes?.placement || 'dev'],
+            ['Commit', commitRes?.commit || 'local'],
+            ['Theme', isDark ? 'dark' : 'light'],
+            ['Shell', 'nova.sh (interactive)'],
+          ];
+
+          appendLine([
+            makeSpan('nova', 'font-semibold text-emerald-400'),
+            makeSpan('@', 'text-neutral-500'),
+            makeSpan(data.host, 'font-semibold text-indigo-400'),
+          ]);
+          appendLine('─'.repeat(28), 'text-neutral-700');
+          for (const [k, v] of rows) {
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-[10ch_1fr] gap-2';
+            row.appendChild(makeSpan(`${k}:`, 'text-indigo-400'));
+            row.appendChild(makeSpan(v, 'text-neutral-200'));
+            outputEl.appendChild(row);
+          }
+          const palette = document.createElement('div');
+          palette.className = 'mt-1.5 flex items-center gap-1';
+          for (const cls of [
+            'bg-neutral-800',
+            'bg-rose-500',
+            'bg-emerald-500',
+            'bg-amber-400',
+            'bg-indigo-500',
+            'bg-violet-500',
+            'bg-cyan-400',
+            'bg-neutral-200',
+          ]) {
+            palette.appendChild(
+              makeSpan('', `inline-block h-3 w-4 rounded-xs ${cls}`),
+            );
+          }
+          outputEl.appendChild(palette);
+          scrollToBottom();
+          break;
+        }
+
+        case 'theme': {
+          const current = document.documentElement.classList.contains('dark')
+            ? 'dark'
+            : 'light';
+          const mode = (args[0] || '').toLowerCase();
+          if (!mode) {
+            appendLine(
+              `Current theme: ${current} (use: theme dark | theme light | theme toggle)`,
+              'text-neutral-300',
+            );
+            break;
+          }
+          if (mode === 'dark' || mode === 'light') {
+            setTheme(mode);
+            appendLine(`Theme switched to ${mode}.`, 'text-emerald-400');
+          } else if (mode === 'toggle') {
+            const next = current === 'dark' ? 'light' : 'dark';
+            setTheme(next);
+            appendLine(`Theme switched to ${next}.`, 'text-emerald-400');
+          } else {
+            appendLine('Usage: theme <dark|light|toggle>', 'text-amber-300');
+          }
+          break;
+        }
+
+        case 'pwd': {
+          appendLine(window.location.pathname, 'text-neutral-300');
+          break;
+        }
+
+        case 'date': {
+          appendLine(new Date().toString(), 'text-neutral-300');
+          break;
+        }
+
+        case 'uname': {
+          appendLine(
+            `Cloudflare-Workers ${data.host} Astro/7.4.14 workerd edge x86_64`,
+            'text-neutral-300',
+          );
+          break;
+        }
+
+        case 'echo': {
+          appendLine(argStr, 'text-neutral-200');
+          break;
+        }
+
+        case 'sudo': {
+          appendLine(
+            'guest is not in the sudoers file. This incident will be reported to Nova.',
+            'text-rose-400',
+          );
+          break;
+        }
+
+        case 'rm': {
+          appendLine('Nice try. Read-only filesystem.', 'text-rose-400');
+          break;
+        }
+
+        default: {
+          appendLine(
+            `nova.sh: command not found: ${cmd} (type "help" for available commands)`,
+            'text-rose-400',
+          );
+        }
+      }
+
+      saveTranscript();
+    };
+
+    const openModal = () => {
+      if (isOpen) return;
+      isOpen = true;
+      lastFocused =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      if (!initialized) {
+        initialized = true;
+        updatePrompt();
+        if (!restoreTranscript()) {
+          renderBanner();
+          saveTranscript();
+        }
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('overflow-hidden');
+      requestAnimationFrame(() => {
+        inputEl.focus();
+        scrollToBottom();
+      });
+    };
+
+    const closeModal = () => {
+      if (!isOpen) return;
+      isOpen = false;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('overflow-hidden');
+      lastFocused?.focus();
+    };
+
+    const toggleExpand = () => {
+      isExpanded = !isExpanded;
+      win.classList.toggle('max-w-3xl', !isExpanded);
+      win.classList.toggle('max-w-5xl', isExpanded);
+      win.classList.toggle('h-[min(80vh,620px)]', !isExpanded);
+      win.classList.toggle('h-[88vh]', isExpanded);
+      inputEl.focus();
+    };
+
+    document
+      .querySelectorAll<HTMLElement>('[data-open-shell]')
+      .forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isOpen) closeModal();
+          else openModal();
+        });
+      });
+
+    modal.querySelectorAll<HTMLElement>('[data-shell-close]').forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+
+    modal
+      .querySelector<HTMLElement>('[data-shell-expand]')
+      ?.addEventListener('click', toggleExpand);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    scrollEl.addEventListener('click', () => {
+      const sel = window.getSelection();
+      if (!sel || sel.toString().length === 0) {
+        inputEl.focus();
+      }
+    });
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = inputEl.value;
+      inputEl.value = '';
+      void runCommand(val);
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        if (history.length === 0) return;
+        e.preventDefault();
+        if (historyIdx === history.length) {
+          draftInput = inputEl.value;
+        }
+        historyIdx = Math.max(0, historyIdx - 1);
+        inputEl.value = history[historyIdx] ?? '';
+        return;
+      }
+
+      if (e.key === 'ArrowDown') {
+        if (history.length === 0) return;
+        e.preventDefault();
+        historyIdx = Math.min(history.length, historyIdx + 1);
+        inputEl.value =
+          historyIdx === history.length
+            ? draftInput
+            : (history[historyIdx] ?? '');
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const current = inputEl.value;
+        const parts = current.split(/\s+/);
+        if (parts.length <= 1) {
+          const prefix = parts[0].toLowerCase();
+          const matches = ALL_COMMANDS.filter((c) => c.startsWith(prefix));
+          if (matches.length === 1) {
+            inputEl.value = `${matches[0]} `;
+          } else if (matches.length > 1 && prefix.length > 0) {
+            appendCommandEcho(current);
+            appendLine(matches.join('   '), 'text-neutral-400');
+          }
+        } else {
+          const cmd = parts[0].toLowerCase();
+          const argPrefix = parts[parts.length - 1].toLowerCase();
+          let candidates: string[] = [];
+          if (cmd === 'cat') {
+            candidates = data.projects.map((p) => p.slug);
+          } else if (cmd === 'goto' || cmd === 'cd') {
+            candidates = [
+              'home',
+              'about',
+              'projects',
+              'contact',
+              'github',
+              ...data.projects.map((p) => p.slug),
+            ];
+          } else if (cmd === 'theme') {
+            candidates = ['dark', 'light', 'toggle'];
+          } else if (cmd === 'skills') {
+            candidates = ['languages', 'frameworks', 'software'];
+          }
+          const matches = candidates.filter((c) => c.startsWith(argPrefix));
+          if (matches.length === 1) {
+            parts[parts.length - 1] = matches[0];
+            inputEl.value = parts.join(' ');
+          } else if (matches.length > 1) {
+            appendCommandEcho(current);
+            appendLine(matches.join('   '), 'text-neutral-400');
+          }
+        }
+        return;
+      }
+
+      if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        clearTranscript();
+        return;
+      }
+
+      if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        appendCommandEcho(`${inputEl.value}^C`);
+        inputEl.value = '';
+        saveTranscript();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOpen) closeModal();
+        else openModal();
+        return;
+      }
+
+      if (e.key === '`' && !e.ctrlKey && !e.metaKey && !e.altKey && !isOpen) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        openModal();
+      }
+    });
+  }
+</script>
