@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ContactForm from '@components/ContactForm.astro';
+import SocialsCard from '@components/SocialsCard.astro';
+import { formatPageTitle, SITE, SOCIALS } from '@/data/site';
+---
+
+<BaseLayout
+  title={formatPageTitle('Contact')}
+  description="Nova Bowley portfolio contact page"
+  ogImage="/img/meta/contact.png"
+>
+  <div class="relative mx-auto min-h-[60vh] w-full max-w-7xl px-6 py-20">
+    <h1 class="mb-14 text-center text-4xl font-extrabold tracking-tight md:text-5xl">
+      Get in <span class="text-indigo-500 dark:text-indigo-400">Touch</span>
+    </h1>
+
+    <div class="grid grid-cols-1 gap-14 lg:grid-cols-3">
+      <SocialsCard socials={SOCIALS} />
+      <ContactForm turnstileSiteKey={SITE.turnstileSiteKey} />
+    </div>
+  </div>
+</BaseLayout>

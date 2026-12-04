@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import SkillMarquee from '@components/SkillMarquee.astro';
+import {
+  ABOUT_HIGHLIGHTS,
+  formatPageTitle,
+  SITE,
+  SKILL_GROUPS,
+} from '@/data/site';
+---
+
+<BaseLayout
+  title={formatPageTitle('About')}
+  description="Nova Bowley portfolio about page"
+  ogImage="/img/meta/about.png"
+>
+  <div class="mx-auto flex min-h-[60vh] max-w-5xl flex-col gap-16 px-6 py-16">
+    <header class="space-y-4 text-center">
+      <h1 class="text-4xl font-extrabold md:text-5xl">{SITE.author}'s</h1>
+      <h2 class="text-2xl font-semibold md:text-3xl">About Page</h2>
+    </header>
+
+    <div class="grid grid-cols-1 items-center gap-10 md:grid-cols-2">
+      <div class="flex justify-center md:justify-start">
+        <img
+          src="/img/me.webp"
+          alt={SITE.author}
+          width="288"
+          height="288"
+          class="size-72 rounded-full border border-black/10 object-cover shadow-xl dark:border-white/10"
+          loading="lazy"
+        />
+      </div>
+
+      <ul class="space-y-3 pl-1 text-lg">
+        {ABOUT_HIGHLIGHTS.map((highlight) => (
+          <li class="flex items-start gap-3">
+            <Icon
+              name="custom:shark"
+              class="mt-1 size-6 text-sky-600 dark:text-sky-400"
+            />
+            <span class="leading-snug font-medium text-slate-800 dark:text-slate-200">
+              {highlight}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="flex flex-col gap-4">
+      {SKILL_GROUPS.map((group, idx) => (
+        <SkillMarquee
+          title={group.title}
+          items={group.items}
+          reverse={idx % 2 === 1}
+        />
+      ))}
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,128 @@
+---
+import Icon from '@components/Icon.astro';
+import { POWERED_BY_VARIANTS, SITE } from '@/data/site';
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="fixed bottom-0 left-0 z-50 w-full bg-[#232a32]/95 py-6 text-center text-sm text-white backdrop-blur select-none">
+  <div class="absolute right-2 bottom-2 flex items-center gap-2 text-xs opacity-60 transition-opacity hover:opacity-100 sm:right-3 sm:bottom-3">
+    <span data-commit-slot class="hidden"></span>
+    <span class="font-mono">
+      Edge: <span data-edge-placement>dev</span>
+    </span>
+  </div>
+
+  <div class="mb-2">
+    {`© ${SITE.startYear} - ${currentYear} ${SITE.author}`}
+  </div>
+
+  <div class="mb-2 flex flex-wrap items-center justify-center gap-2">
+    <span>Powered by</span>
+    {POWERED_BY_VARIANTS.map((parts, idx) => (
+      <span
+        data-powered-by-variant
+        class:list={[
+          'items-center gap-2 italic',
+          idx === 0 ? 'inline-flex' : 'hidden',
+        ]}
+      >
+        {parts.map((part) =>
+          typeof part === 'string' ? (
+            <span>{part}</span>
+          ) : (
+            <Icon
+              name={part.icon}
+              class={['inline-block size-6 align-middle', part.className]
+                .filter(Boolean)
+                .join(' ')}
+            />
+          ),
+        )}
+      </span>
+    ))}
+  </div>
+
+  <nav class="mt-2 flex justify-center gap-6" aria-label="Footer navigation">
+    <a href="/" class="flex items-center gap-1 hover:underline">
+      <Icon name="line-md:home" class="size-6" />
+      <span>Home</span>
+    </a>
+    <a href="/about" class="flex items-center gap-1 hover:underline">
+      <Icon name="line-md:account" class="size-6" />
+      <span>About</span>
+    </a>
+    <a href="/contact" class="flex items-center gap-1 hover:underline">
+      <Icon name="line-md:phone" class="size-6" />
+      <span>Contact</span>
+    </a>
+  </nav>
+</footer>
+
+<script define:vars={{ repoUrl: SITE.repoUrl }}>
+  const poweredVariants = Array.from(
+    document.querySelectorAll('[data-powered-by-variant]'),
+  );
+  if (poweredVariants.length > 1) {
+    const pick = Math.floor(Math.random() * poweredVariants.length);
+    poweredVariants.forEach((el, idx) => {
+      el.classList.toggle('hidden', idx !== pick);
+      el.classList.toggle('inline-flex', idx === pick);
+    });
+  }
+
+  const edgeEl = document.querySelector('[data-edge-placement]');
+  if (edgeEl) {
+    fetch('/api/placement', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.placement === 'string') {
+          edgeEl.textContent = data.placement;
+        }
+      })
+      .catch(() => {
+        // Keep default 'dev'
+      });
+  }
+
+  const commitSlot = document.querySelector('[data-commit-slot]');
+  if (commitSlot) {
+    const renderCommit = (sha, url) => {
+      if (!sha) return;
+      commitSlot.innerHTML = '';
+      commitSlot.classList.remove('hidden');
+      const href =
+        url || (repoUrl ? `${repoUrl.replace(/\/$/, '')}/commit/${sha}` : null);
+      if (href) {
+        const a = document.createElement('a');
+        a.className = 'font-mono underline decoration-1';
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `Commit: ${sha}`;
+        commitSlot.appendChild(a);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = 'Copy commit hash';
+        btn.className = 'font-mono opacity-80 hover:opacity-100';
+        btn.textContent = `Commit: ${sha}`;
+        btn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(sha).catch(() => {});
+        });
+        commitSlot.appendChild(btn);
+      }
+    };
+
+    fetch('/api/commit', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.commit) {
+          renderCommit(data.commit, data.url);
+        }
+      })
+      .catch(() => {
+        // Silently ignore commit fetch errors
+      });
+  }
+</script>

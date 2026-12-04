@@ -1,0 +1,8 @@
+dist/
+.astro/
+.wrangler/
+pnpm-lock.yaml
+worker-configuration.d.ts
+LICENSE.md
+LICENSE-CONTENT.md
+NOTICE.md

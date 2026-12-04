@@ -1,0 +1,129 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { formatPageTitle } from '@/data/site';
+---
+
+<BaseLayout title={formatPageTitle('404')} description="Page not found">
+  <div class="flex min-h-[70vh] flex-col items-center justify-center p-4 text-center">
+    <h1 class="mb-4 text-4xl font-bold">404 - Not Found</h1>
+    <p class="mb-6 max-w-prose opacity-85">
+      Uh oh! You hit a page that doesn't exist or something went wrong. Here's a
+      random British meme instead.
+    </p>
+
+    <div
+      data-meme-container
+      class="mb-6 flex w-full max-w-md flex-col items-center"
+    >
+      <div class="h-64 w-full animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"></div>
+    </div>
+
+    <p data-meme-caption class="mb-8 font-mono text-lg">
+      Even the dog cannot find this page.
+    </p>
+
+    <a href="/" class="text-indigo-500 underline hover:text-indigo-400">
+      Go Home
+    </a>
+  </div>
+</BaseLayout>
+
+<script>
+  interface RedditPost {
+    id: string;
+    title: string;
+    url?: string;
+    permalink: string;
+    over_18?: boolean;
+    post_hint?: string;
+    preview?: { images?: { source?: { url?: string } }[] };
+  }
+
+  const container = document.querySelector<HTMLElement>(
+    '[data-meme-container]',
+  );
+  const caption = document.querySelector<HTMLElement>('[data-meme-caption]');
+
+  function showDogFallback() {
+    if (!container) return;
+    container.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = 'https://http.dog/404.jpg';
+    img.alt = 'HTTP 404 Dog';
+    img.className = 'mx-auto mb-3 max-h-80 w-auto rounded shadow';
+    container.appendChild(img);
+  }
+
+  if (container) {
+    fetch('https://www.reddit.com/r/GreatBritishMemes/hot.json?limit=50', {
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) =>
+        res.ok
+          ? (res.json() as Promise<{
+              data?: { children?: { data?: RedditPost }[] };
+            }>)
+          : Promise.reject(new Error('HTTP')),
+      )
+      .then((json) => {
+        const posts = (json.data?.children ?? [])
+          .map((item) => item.data)
+          .filter((post): post is RedditPost => Boolean(post && !post.over_18))
+          .filter(
+            (post) =>
+              /\.(png|jpe?g|gif|webp)$/i.test(post.url ?? '') ||
+              (post.post_hint === 'image' &&
+                Boolean(post.preview?.images?.length)),
+          )
+          .map((post) => {
+            let imageUrl = post.url ?? '';
+            if (!/\.(png|jpe?g|gif|webp)$/i.test(imageUrl)) {
+              const src = post.preview?.images?.[0]?.source?.url;
+              if (src) imageUrl = src.replace(/&amp;/g, '&');
+            }
+            return {
+              title: post.title,
+              url: imageUrl,
+              permalink: `https://reddit.com${post.permalink}`,
+            };
+          })
+          .filter((post) => Boolean(post.url));
+
+        if (posts.length === 0) {
+          showDogFallback();
+          return;
+        }
+
+        const pick = posts[Math.floor(Math.random() * posts.length)];
+        container.innerHTML = '';
+
+        const link = document.createElement('a');
+        link.href = pick.permalink;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'group';
+
+        const img = document.createElement('img');
+        img.src = pick.url;
+        img.alt = pick.title;
+        img.loading = 'lazy';
+        img.className =
+          'mx-auto mb-3 max-h-96 w-auto rounded shadow transition-transform group-hover:scale-[1.02]';
+        img.addEventListener('error', showDogFallback);
+
+        const titleEl = document.createElement('p');
+        titleEl.className =
+          'max-w-md truncate px-2 text-xs text-neutral-600 dark:text-neutral-400';
+        titleEl.textContent = pick.title;
+
+        link.appendChild(img);
+        link.appendChild(titleEl);
+        container.appendChild(link);
+
+        if (caption) {
+          caption.textContent = 'At least the meme made it here.';
+        }
+      })
+      .catch(showDogFallback);
+  }
+</script>

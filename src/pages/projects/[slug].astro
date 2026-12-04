@@ -1,0 +1,83 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { formatPageTitle } from '@/data/site';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects', ({ data }) => !data.draft);
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const repoUrl = `https://github.com/${project.data.owner}/${project.data.repo}`;
+const previewSrc =
+  project.data.image ??
+  `https://opengraph.githubassets.com/1/${project.data.owner}/${project.data.repo}`;
+---
+
+<BaseLayout
+  title={formatPageTitle(project.data.title)}
+  description={project.data.description}
+  ogImage="/img/meta/projects.png"
+>
+  <article class="mx-auto max-w-4xl px-6 py-12">
+    <a
+      href="/projects"
+      class="mb-6 inline-flex items-center text-sm opacity-75 transition hover:opacity-100 hover:underline"
+    >
+      &larr; Back to Projects
+    </a>
+
+    <header class="mb-8 space-y-4">
+      <h1 class="text-3xl font-extrabold md:text-4xl">{project.data.title}</h1>
+      <p class="text-base opacity-80">{project.data.description}</p>
+
+      {project.data.tags.length > 0 && (
+        <div class="flex flex-wrap gap-2">
+          {project.data.tags.map((tag) => (
+            <span class="rounded bg-black/5 px-2.5 py-0.5 text-xs dark:bg-white/10">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div class="flex flex-wrap gap-4 pt-1 text-sm">
+        <a
+          href={repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline"
+        >
+          View on GitHub
+        </a>
+        {project.data.homepage && (
+          <a
+            href={project.data.homepage}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline"
+          >
+            Visit Website
+          </a>
+        )}
+      </div>
+    </header>
+
+    <div class="mb-8 overflow-hidden rounded-xl border border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5">
+      <img
+        src={previewSrc}
+        alt={project.data.imageAlt ?? `${project.data.title} preview`}
+        class="aspect-video w-full object-cover"
+      />
+    </div>
+
+    <div class="markdown rounded-2xl border border-black/10 bg-white/70 p-6 backdrop-blur md:p-8 dark:border-white/10 dark:bg-black/40">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

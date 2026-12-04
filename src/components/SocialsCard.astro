@@ -1,0 +1,52 @@
+---
+import Icon from '@components/Icon.astro';
+import type { SocialLink } from '@/data/site';
+
+interface Props {
+  socials: SocialLink[];
+}
+
+const { socials } = Astro.props;
+---
+
+<aside class="self-start space-y-8 lg:sticky lg:top-28 lg:col-span-1">
+  <div class="rounded-2xl border border-black/5 bg-neutral-50/70 p-6 shadow-sm backdrop-blur dark:border-white/10 dark:bg-neutral-900/60">
+    <h2 class="mb-2 flex items-center gap-2 text-xl font-semibold">
+      <Icon name="line-md:link" class="text-indigo-500" />
+      <span>Socials</span>
+    </h2>
+    <p class="text-sm leading-relaxed opacity-80">
+      Reach out on any platform or drop a message via the form.
+    </p>
+
+    <ul class="mt-6 flex flex-col gap-3">
+      {socials.map((social) => (
+        <li>
+          <a
+            href={social.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group relative flex items-center gap-4 overflow-hidden rounded-xl border border-black/5 bg-linear-to-br from-neutral-200/40 via-neutral-300/10 to-neutral-50/50 px-4 py-3 transition-colors hover:border-transparent focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:outline-none dark:border-white/10 dark:from-neutral-800/40 dark:via-neutral-800/20 dark:to-neutral-900/40"
+          >
+            <span
+              class:list={[
+                'absolute inset-0 -z-10 bg-linear-to-r opacity-0 transition-opacity group-hover:opacity-100',
+                social.accent,
+              ]}
+            />
+            <Icon
+              name={social.icon}
+              strokeWidth={social.strokeWidth}
+              class="text-2xl drop-shadow-sm"
+            />
+            <span class="font-medium tracking-wide">{social.label}</span>
+            <Icon
+              name="line-md:arrows-diagonal"
+              class="ml-auto opacity-0 transition group-hover:opacity-80"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</aside>

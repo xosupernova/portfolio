@@ -1,0 +1,255 @@
+---
+interface Props {
+  turnstileSiteKey?: string;
+}
+
+const { turnstileSiteKey = '' } = Astro.props;
+---
+
+<section class="space-y-8 lg:col-span-2">
+  <div class="relative overflow-hidden rounded-3xl border border-black/5 bg-neutral-50/80 p-8 shadow-sm backdrop-blur-xl md:p-10 dark:border-white/10 dark:bg-neutral-900/70">
+    <div class="pointer-events-none absolute inset-0 rounded-3xl bg-[radial-gradient(circle_at_30%_20%,rgba(99,102,241,0.15),transparent_60%)]"></div>
+
+    <form
+      data-contact-form
+      data-turnstile-site-key={turnstileSiteKey}
+      class="relative space-y-8"
+      novalidate
+    >
+      <div class="grid gap-6 md:grid-cols-2">
+        <div class="flex flex-col gap-2">
+          <label for="name" class="text-sm font-medium">
+            Name
+          </label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            required
+            placeholder="Your name"
+            class="rounded-md border border-black/15 bg-white/80 px-3.5 py-2.5 text-sm transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none dark:border-white/15 dark:bg-neutral-950/60"
+          />
+          <p data-field-error="name" class="hidden text-xs text-rose-500"></p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="email" class="text-sm font-medium">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            placeholder="you@example.com"
+            class="rounded-md border border-black/15 bg-white/80 px-3.5 py-2.5 text-sm transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none dark:border-white/15 dark:bg-neutral-950/60"
+          />
+          <p data-field-error="email" class="hidden text-xs text-rose-500"></p>
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+          <label for="subject" class="text-sm font-medium">
+            Subject
+          </label>
+          <input
+            id="subject"
+            name="subject"
+            type="text"
+            required
+            placeholder="What is this about?"
+            class="rounded-md border border-black/15 bg-white/80 px-3.5 py-2.5 text-sm transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none dark:border-white/15 dark:bg-neutral-950/60"
+          />
+          <p
+            data-field-error="subject"
+            class="hidden text-xs text-rose-500"
+          ></p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="message" class="text-sm font-medium">
+          Message
+        </label>
+        <textarea
+          id="message"
+          name="message"
+          rows="7"
+          required
+          placeholder="Tell me what's on your mind..."
+          class="rounded-md border border-black/15 bg-white/80 px-3.5 py-2.5 text-sm transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none dark:border-white/15 dark:bg-neutral-950/60"
+        ></textarea>
+        <p data-field-error="message" class="hidden text-xs text-rose-500"></p>
+      </div>
+
+      {turnstileSiteKey && <div data-turnstile-widget class="min-h-16" />}
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button
+          type="submit"
+          data-submit-btn
+          class="inline-flex min-w-40 items-center justify-center gap-2 rounded-md bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow transition-colors hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+        >
+          Send Message
+        </button>
+
+        <p
+          data-form-status
+          aria-live="polite"
+          class="hidden rounded-md px-4 py-2 text-sm font-medium"
+        ></p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  const submitBtn = form?.querySelector<HTMLButtonElement>('[data-submit-btn]');
+  const statusEl = form?.querySelector<HTMLElement>('[data-form-status]');
+  const siteKey = form?.dataset.turnstileSiteKey ?? '';
+  let turnstileToken = '';
+
+  if (siteKey && form) {
+    const widgetHost = form.querySelector<HTMLElement>(
+      '[data-turnstile-widget]',
+    );
+    if (widgetHost) {
+      const renderWidget = () => {
+        const ts = (
+          window as unknown as {
+            turnstile?: {
+              render: (el: HTMLElement, opts: Record<string, unknown>) => void;
+            };
+          }
+        ).turnstile;
+        if (!ts || widgetHost.childElementCount > 0) return;
+        ts.render(widgetHost, {
+          sitekey: siteKey,
+          theme: 'auto',
+          callback: (token: string) => {
+            turnstileToken = token;
+          },
+          'expired-callback': () => {
+            turnstileToken = '';
+          },
+          'error-callback': () => {
+            turnstileToken = '';
+          },
+        });
+      };
+
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      script.async = true;
+      script.defer = true;
+      script.addEventListener('load', renderWidget, { once: true });
+      document.head.appendChild(script);
+    }
+  }
+
+  function setFieldError(field: string, message?: string) {
+    const el = form?.querySelector<HTMLElement>(
+      `[data-field-error="${field}"]`,
+    );
+    if (!el) return;
+    if (message) {
+      el.textContent = message;
+      el.classList.remove('hidden');
+    } else {
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+  }
+
+  function setStatus(kind: 'success' | 'error' | null, message = '') {
+    if (!statusEl) return;
+    if (!kind) {
+      statusEl.className = 'hidden';
+      statusEl.textContent = '';
+      return;
+    }
+    statusEl.textContent = message;
+    statusEl.className =
+      kind === 'success'
+        ? 'rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300'
+        : 'rounded-md border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400';
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setStatus(null);
+
+    const data = new FormData(form);
+    const payload = {
+      name: String(data.get('name') ?? '').trim(),
+      email: String(data.get('email') ?? '').trim(),
+      subject: String(data.get('subject') ?? '').trim(),
+      message: String(data.get('message') ?? '').trim(),
+      turnstileToken,
+    };
+
+    const errors: Record<string, string | undefined> = {
+      name: payload.name.length === 0 ? 'Name required' : undefined,
+      email:
+        payload.email.length === 0
+          ? 'Email required'
+          : /.+@.+\..+/.test(payload.email)
+            ? undefined
+            : 'Invalid email',
+      subject: payload.subject.length === 0 ? 'Subject required' : undefined,
+      message: payload.message.length < 10 ? 'Min 10 chars' : undefined,
+    };
+
+    let hasErrors = false;
+    for (const [key, msg] of Object.entries(errors)) {
+      setFieldError(key, msg);
+      if (msg) hasErrors = true;
+    }
+    if (hasErrors) return;
+
+    if (siteKey && !turnstileToken) {
+      setStatus('error', 'Please complete the Turnstile verification.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+    }
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          error?: string;
+          retryAfter?: number;
+        } | null;
+        if (res.status === 429 && body?.retryAfter) {
+          setStatus(
+            'error',
+            `Rate limited. Please wait ${body.retryAfter}s before retrying.`,
+          );
+        } else {
+          setStatus('error', body?.error ?? `Error ${res.status}`);
+        }
+        return;
+      }
+
+      setStatus('success', `Thanks, ${payload.name}! I'll reply soon.`);
+      form.reset();
+      turnstileToken = '';
+    } catch {
+      setStatus('error', 'Failed to send message. Please try again later.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Message';
+      }
+    }
+  });
+</script>

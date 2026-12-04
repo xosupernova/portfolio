@@ -1,18 +1,17 @@
+#:schema node_modules/wrangler/config-schema.json
 name = "portfolio"
 account_id = "4623e4cdd87d3113967a0572d4a77cab"
-compatibility_date = "2025-09-12"
-
-main = "dist/worker.mjs"
-
-[observability.logs]
-enabled = true
+compatibility_date = "2026-11-30"
+compatibility_flags = ["nodejs_compat"]
 
 [placement]
 mode = "smart"
 
-[assets]
-directory = ".tanstack/start/build/client-dist"
-binding = "ASSETS"
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
 
 [[kv_namespaces]]
 binding = "RATE_LIMIT_KV"
@@ -23,30 +22,48 @@ binding = "COMMIT_KV"
 id = "7f083b5da0f7419eb93625d46b2d1498"
 
 [vars]
-LASTFM_USER = "xo_supernova"
-VITE_APP_TITLE = "Nova Bowley"
-VITE_APP_URL = "https://n0va.dev"
-VITE_SITE_URL = "https://n0va.dev"
-VITE_OG_IMAGE = "/img/icon.webp"
-VITE_APP_TITLE_SHORT = "Nova"
-VITE_APP_DESCRIPTION = "Personal portfolio for Nova Bowley"
-VITE_APP_AUTHOR = "Nova Bowley"
-VITE_APP_AUTHOR_SHORT = "Nova"
-VITE_REPO_URL = "https://github.com/xosupernova/portfolio"
+APP_TITLE = "Nova Bowley"
+APP_TITLE_SHORT = "Nova"
+APP_DESCRIPTION = "Personal portfolio for Nova Bowley"
+APP_AUTHOR = "Nova Bowley"
+APP_AUTHOR_SHORT = "Nova"
+SITE_URL = "https://n0va.dev"
 REPO_URL = "https://github.com/xosupernova/portfolio"
-VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAA6w1M7_zbGeb8tc"
-VITE_SOCIALS_GITHUB = "https://github.com/xosupernova"
-VITE_SOCIALS_DISCORD = "https://discord.com/users/895595833540636682"
-VITE_SOCIALS_EMAIL = "mailto:me@n0va.dev"
-VITE_SOCIALS_X = "https://x.com/xosupernova"
-VITE_SOCIALS_INSTAGRAM = "https://instagram.com/xo_supernova"
-VITE_SOCIALS_LINKEDIN = "https://linkedin.com/in/xosupernova"
-VITE_SOCIALS_FACEBOOK = "https://facebook.com/xosupernovaxox"
-VITE_ENABLE_SENTRY = "false"
-VITE_DISABLE_STRICT_MODE = "false"
-VITE_ENABLE_DEVTOOLS = "false"
+OG_IMAGE = "/img/icon.webp"
+TURNSTILE_SITE_KEY = "0x4AAAAAAA6w1M7_zbGeb8tc"
+SOCIALS_GITHUB = "https://github.com/xosupernova"
+SOCIALS_DISCORD = "https://discord.com/users/895595833540636682"
+SOCIALS_FLUXER = "https://web.fluxer.app/users/1558839897484177408"
+SOCIALS_EMAIL = "mailto:me@n0va.dev"
+SOCIALS_X = "https://x.com/xosupernova"
+SOCIALS_INSTAGRAM = "https://instagram.com/xo_supernova"
+SOCIALS_LINKEDIN = "https://linkedin.com/in/xosupernova"
+SOCIALS_FACEBOOK = "https://facebook.com/xosupernovaxox"
 
 [env.preview]
+[[env.preview.kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "774fcd06999c4941addc72d16aa46280"
+
+[[env.preview.kv_namespaces]]
+binding = "COMMIT_KV"
+id = "7f083b5da0f7419eb93625d46b2d1498"
+
 [env.preview.vars]
-VITE_APP_URL = "https://portfolio.pages.dev"
-VITE_SITE_URL = "https://portfolio.pages.dev"
+APP_TITLE = "Nova Bowley"
+APP_TITLE_SHORT = "Nova"
+APP_DESCRIPTION = "Personal portfolio for Nova Bowley"
+APP_AUTHOR = "Nova Bowley"
+APP_AUTHOR_SHORT = "Nova"
+SITE_URL = "https://portfolio.pages.dev"
+REPO_URL = "https://github.com/xosupernova/portfolio"
+OG_IMAGE = "/img/icon.webp"
+TURNSTILE_SITE_KEY = "0x4AAAAAAA6w1M7_zbGeb8tc"
+SOCIALS_GITHUB = "https://github.com/xosupernova"
+SOCIALS_DISCORD = "https://discord.com/users/895595833540636682"
+SOCIALS_FLUXER = "https://web.fluxer.app/users/1558839897484177408"
+SOCIALS_EMAIL = "mailto:me@n0va.dev"
+SOCIALS_X = "https://x.com/xosupernova"
+SOCIALS_INSTAGRAM = "https://instagram.com/xo_supernova"
+SOCIALS_LINKEDIN = "https://linkedin.com/in/xosupernova"
+SOCIALS_FACEBOOK = "https://facebook.com/xosupernovaxox"

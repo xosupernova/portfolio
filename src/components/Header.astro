@@ -1,0 +1,79 @@
+---
+import Icon from '@components/Icon.astro';
+import { NAV_ITEMS, SITE } from '@/data/site';
+---
+
+<header class="sticky top-0 z-30 w-full border-b border-black/5 bg-white/70 backdrop-blur supports-[backdrop-filter]:bg-white/40 dark:border-white/5 dark:bg-black/40 dark:supports-[backdrop-filter]:bg-black/30">
+  <div class="container mx-auto grid grid-cols-[1fr_auto_1fr] items-center px-4 py-3">
+    <a
+      href="/"
+      class="flex items-center space-x-2 justify-self-start text-xl font-bold select-none"
+    >
+      <Icon name="custom:equalizer" class="inline-block size-9 align-middle" />
+      <span>{SITE.title}</span>
+    </a>
+
+    <nav class="hidden justify-center lg:flex" aria-label="Main navigation">
+      <ul class="flex items-center gap-1">
+        {NAV_ITEMS.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="inline-flex items-center space-x-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <Icon name={item.icon} class="size-5" />
+              <span>{item.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="flex items-center justify-end gap-3">
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+        class="inline-flex items-center justify-center rounded-md p-2 text-gray-700 hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none lg:hidden dark:text-gray-200 dark:hover:bg-white/10"
+      >
+        <Icon name="line-md:menu" class="size-7" />
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="mobile-nav-drawer"
+    class="hidden border-t border-black/5 bg-white/95 px-4 py-6 backdrop-blur lg:hidden dark:border-white/10 dark:bg-neutral-950/95"
+  >
+    <nav aria-label="Mobile navigation">
+      <ul class="flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="flex items-center space-x-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <Icon name={item.icon} class="size-5" />
+              <span>{item.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const menuBtn = document.querySelector<HTMLButtonElement>(
+    '[data-mobile-menu-toggle]',
+  );
+  const drawer = document.getElementById('mobile-nav-drawer');
+  menuBtn?.addEventListener('click', () => {
+    if (!drawer) return;
+    const isOpen = !drawer.classList.contains('hidden');
+    drawer.classList.toggle('hidden', isOpen);
+    menuBtn.setAttribute('aria-expanded', String(!isOpen));
+  });
+</script>

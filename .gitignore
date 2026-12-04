@@ -1,59 +1,31 @@
-########################################
-# OS & Editor noise
-########################################
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
-*.swp
-
-########################################
-# Package & dependency directories
-########################################
-node_modules
-
-########################################
-# Logs
-########################################
-*.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-error.log*
-
-########################################
-# Test/Coverage caches
-########################################
-coverage/
-
-########################################
-# Build artifacts (client/server)
-########################################
+# build output
 dist/
-dist-ssr/
-.output/
-.tanstack/
-.vinxi/
-.nitro/
-.vite/
+# generated types
+.astro/
+worker-configuration.d.ts
 
-########################################
-# Environment & local config
-########################################
-.env
-.env.*
-!.env.example
-*.local
-.dev.vars
-wrangler.toml.local*
-
-########################################
-# App-specific misc files
-########################################
-count.txt
-todos.json
-
-########################################
-# Cloudflare Wrangler
-########################################
+# cloudflare wrangler
 .wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/

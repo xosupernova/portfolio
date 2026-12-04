@@ -1,0 +1,12 @@
+# Local secrets for Cloudflare Workers (copy to .dev.vars; never commit .dev.vars)
+# Non-secret public vars live in wrangler.toml under [vars].
+#
+# Spotify Web API (scopes: user-read-currently-playing user-read-recently-played)
+# SPOTIFY_CLIENT_ID=
+# SPOTIFY_CLIENT_SECRET=
+# SPOTIFY_REFRESH_TOKEN=
+#
+# Contact form & GitHub
+# DISCORD_WEBHOOK=
+# TURNSTILE_SECRET=
+# GITHUB_TOKEN=

@@ -1,0 +1,278 @@
+import { env } from 'cloudflare:workers';
+import type { APIRoute } from 'astro';
+
+export const prerender = false;
+
+interface SpotifyImage {
+  url: string;
+  width?: number;
+  height?: number;
+}
+
+interface SpotifyArtist {
+  name: string;
+}
+
+interface SpotifyTrack {
+  name: string;
+  duration_ms?: number;
+  artists: SpotifyArtist[];
+  album?: {
+    name?: string;
+    images?: SpotifyImage[];
+  };
+  external_urls?: {
+    spotify?: string;
+  };
+}
+
+interface SpotifyCurrentlyPlayingResponse {
+  is_playing?: boolean;
+  progress_ms?: number;
+  currently_playing_type?: string;
+  item?: SpotifyTrack | null;
+}
+
+interface SpotifyRecentlyPlayedResponse {
+  items?: {
+    track?: SpotifyTrack;
+  }[];
+}
+
+interface NormalizedTrack {
+  name: string;
+  artist: string;
+  album: string;
+  image: string;
+  url: string;
+  nowPlaying: boolean;
+  progressMs?: number;
+  durationMs?: number;
+  remainingMs?: number;
+  fetchedAt: number;
+}
+
+interface CachedPayload {
+  track: NormalizedTrack | null;
+  expiresAt: number;
+}
+
+const PLAYING_CACHE_MS = 3_000;
+const IDLE_CACHE_MS = 15_000;
+
+let cachedAccessToken: string | null = null;
+let cachedTokenExpiresAt = 0;
+let cachedPayload: CachedPayload | null = null;
+let rateLimitedUntil = 0;
+let inFlightFetch: Promise<NormalizedTrack | null> | null = null;
+
+function encodeBasicAuth(clientId: string, clientSecret: string): string {
+  return btoa(`${clientId}:${clientSecret}`);
+}
+
+async function getAccessToken(forceRefresh = false): Promise<string | null> {
+  const clientId = env.SPOTIFY_CLIENT_ID;
+  const clientSecret = env.SPOTIFY_CLIENT_SECRET;
+  const refreshToken = env.SPOTIFY_REFRESH_TOKEN;
+
+  if (!clientId || !clientSecret || !refreshToken) {
+    return null;
+  }
+
+  const now = Date.now();
+  if (
+    !forceRefresh &&
+    cachedAccessToken &&
+    now < cachedTokenExpiresAt - 60_000
+  ) {
+    return cachedAccessToken;
+  }
+
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${encodeBasicAuth(clientId, clientSecret)}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+    }),
+  });
+
+  if (!res.ok) {
+    cachedAccessToken = null;
+    cachedTokenExpiresAt = 0;
+    return null;
+  }
+
+  const data = (await res.json().catch(() => null)) as {
+    access_token?: string;
+    expires_in?: number;
+  } | null;
+
+  if (!data?.access_token) {
+    return null;
+  }
+
+  cachedAccessToken = data.access_token;
+  cachedTokenExpiresAt = now + (data.expires_in ?? 3600) * 1000;
+  return cachedAccessToken;
+}
+
+function pickBestImage(images?: SpotifyImage[]): string {
+  if (!images || images.length === 0) return '';
+  const sorted = [...images].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  const medium = sorted.find((img) => (img.width ?? 0) >= 200);
+  return (medium ?? sorted.at(-1))?.url ?? '';
+}
+
+function normalizeTrack(
+  track: SpotifyTrack,
+  nowPlaying: boolean,
+  progressMs?: number,
+): NormalizedTrack {
+  const durationMs = track.duration_ms;
+  const remainingMs =
+    nowPlaying &&
+    typeof durationMs === 'number' &&
+    typeof progressMs === 'number'
+      ? Math.max(0, durationMs - progressMs)
+      : undefined;
+
+  return {
+    name: track.name,
+    artist: track.artists.map((a) => a.name).join(', '),
+    album: track.album?.name ?? '',
+    image: pickBestImage(track.album?.images),
+    url: track.external_urls?.spotify ?? 'https://open.spotify.com',
+    nowPlaying,
+    ...(typeof progressMs === 'number' ? { progressMs } : {}),
+    ...(typeof durationMs === 'number' ? { durationMs } : {}),
+    ...(remainingMs !== undefined ? { remainingMs } : {}),
+    fetchedAt: Date.now(),
+  };
+}
+
+async function spotifyFetch(url: string, token: string): Promise<Response> {
+  return fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  });
+}
+
+function handleRateLimit(res: Response): boolean {
+  if (res.status !== 429) return false;
+  const retryAfterSec = Number(res.headers.get('Retry-After') ?? '10');
+  const waitMs =
+    Number.isFinite(retryAfterSec) && retryAfterSec > 0
+      ? retryAfterSec * 1000
+      : 10_000;
+  rateLimitedUntil = Date.now() + waitMs;
+  return true;
+}
+
+async function fetchTrackFromSpotify(): Promise<NormalizedTrack | null> {
+  let token = await getAccessToken();
+  if (!token) return null;
+
+  let currentRes = await spotifyFetch(
+    'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track',
+    token,
+  );
+
+  if (currentRes.status === 401) {
+    token = await getAccessToken(true);
+    if (!token) return null;
+    currentRes = await spotifyFetch(
+      'https://api.spotify.com/v1/me/player/currently-playing?additional_types=track',
+      token,
+    );
+  }
+
+  if (handleRateLimit(currentRes)) {
+    return cachedPayload?.track ?? null;
+  }
+
+  if (currentRes.status === 200) {
+    const data = (await currentRes
+      .json()
+      .catch(() => null)) as SpotifyCurrentlyPlayingResponse | null;
+    if (data?.currently_playing_type === 'track' && data.item?.name) {
+      return normalizeTrack(
+        data.item,
+        Boolean(data.is_playing),
+        data.progress_ms,
+      );
+    }
+  }
+
+  const recentRes = await spotifyFetch(
+    'https://api.spotify.com/v1/me/player/recently-played?limit=1',
+    token,
+  );
+
+  if (handleRateLimit(recentRes)) {
+    return cachedPayload?.track ?? null;
+  }
+
+  if (recentRes.ok) {
+    const recentData = (await recentRes
+      .json()
+      .catch(() => null)) as SpotifyRecentlyPlayedResponse | null;
+    const latest = recentData?.items?.[0]?.track;
+    if (latest?.name) {
+      return normalizeTrack(latest, false);
+    }
+  }
+
+  return null;
+}
+
+async function getNowPlayingTrack(): Promise<NormalizedTrack | null> {
+  const now = Date.now();
+
+  if (now < rateLimitedUntil && cachedPayload) {
+    return cachedPayload.track;
+  }
+
+  if (cachedPayload && now < cachedPayload.expiresAt) {
+    return cachedPayload.track;
+  }
+
+  if (!inFlightFetch) {
+    inFlightFetch = fetchTrackFromSpotify()
+      .then((track) => {
+        const ttl = track?.nowPlaying
+          ? Math.min(
+              PLAYING_CACHE_MS,
+              Math.max(1_000, (track.remainingMs ?? PLAYING_CACHE_MS) + 300),
+            )
+          : IDLE_CACHE_MS;
+        cachedPayload = { track, expiresAt: Date.now() + ttl };
+        return track;
+      })
+      .finally(() => {
+        inFlightFetch = null;
+      });
+  }
+
+  return inFlightFetch;
+}
+
+export const GET: APIRoute = async () => {
+  try {
+    const track = await getNowPlayingTrack();
+    return Response.json(
+      { track },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch {
+    return Response.json(
+      { track: cachedPayload?.track ?? null },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+};

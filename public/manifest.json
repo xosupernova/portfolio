@@ -3,25 +3,25 @@
   "name": "Nova Bowley Portfolio",
   "icons": [
     {
-      "src": "img/favicon.ico",
+      "src": "/img/favicon.ico",
       "sizes": "64x64 32x32 24x24 16x16",
       "type": "image/x-icon"
     },
     {
-      "src": "img/icon.webp",
+      "src": "/img/icon.webp",
       "type": "image/webp",
       "sizes": "512x512",
       "purpose": "any"
     },
     {
-      "src": "img/icon.webp",
+      "src": "/img/icon.webp",
       "type": "image/webp",
       "sizes": "512x512",
       "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#09090b",
+  "background_color": "#09090b"
 }

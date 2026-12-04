@@ -1,0 +1,23 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = 'nova.sh — zsh' } = Astro.props;
+---
+
+<div class="overflow-hidden rounded-2xl border border-black/10 bg-white/80 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/80">
+  <div class="flex items-center justify-between border-b border-black/10 bg-black/5 px-4 py-2.5 dark:border-white/10 dark:bg-white/5">
+    <div class="flex items-center gap-2" aria-hidden="true">
+      <span class="size-3 rounded-full bg-rose-500/80"></span>
+      <span class="size-3 rounded-full bg-amber-400/80"></span>
+      <span class="size-3 rounded-full bg-emerald-500/80"></span>
+    </div>
+    <span class="font-mono text-xs opacity-65">{title}</span>
+    <span class="w-12" aria-hidden="true"></span>
+  </div>
+
+  <div class="space-y-6 p-6 font-mono text-sm md:p-8">
+    <slot />
+  </div>
+</div>

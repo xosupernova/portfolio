@@ -1,0 +1,14 @@
+---
+import { renderIconSvg } from '@/lib/icons';
+
+interface Props {
+  name: string;
+  class?: string;
+  strokeWidth?: number | string;
+}
+
+const { name, class: className, strokeWidth } = Astro.props;
+const svg = renderIconSvg(name, className, strokeWidth);
+---
+
+<Fragment set:html={svg} />

@@ -1,14 +1,15 @@
-// Early theme application (no inline script needed for CSP)
-/**
- *  © 2025 Nova Bowley. Licensed under the MIT License. See LICENSE.
- */
-(function(){
+// Early theme application to avoid flash of unstyled theme
+(function () {
   try {
-    var m=document.cookie.match(/(?:^|; )theme=([^;]+)/);
-    var raw=m?decodeURIComponent(m[1]):null;
-    var prefers=window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var want=prefers;
-    if(raw==='light') want=false; else if(raw==='dark') want=true;
-    document.documentElement.classList.toggle('dark', want);
-  } catch(e) {}
+    var cookieMatch = document.cookie.match(/(?:^|; )theme=([^;]+)/);
+    var stored =
+      (cookieMatch ? decodeURIComponent(cookieMatch[1]) : null) ||
+      localStorage.getItem('theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark =
+      stored === 'light' ? false : stored === 'dark' ? true : prefersDark;
+    document.documentElement.classList.toggle('dark', isDark);
+  } catch {
+    // Ignore storage/cookie errors
+  }
 })();
