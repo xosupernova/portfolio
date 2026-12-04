@@ -19,6 +19,7 @@ interface SpotifyTrack {
   artists: SpotifyArtist[];
   album?: {
     name?: string;
+    album_type?: string;
     images?: SpotifyImage[];
   };
   external_urls?: {
@@ -247,7 +248,7 @@ async function resolveAlbumArt(
     ]
       .filter(Boolean)
       .join(' ');
-    const searchUrl = `https://api.spotify.com/v1/search?type=track&limit=5&q=${encodeURIComponent(query)}`;
+    const searchUrl = `https://api.spotify.com/v1/search?type=track&limit=10&q=${encodeURIComponent(query)}`;
     const res = await spotifyFetch(searchUrl, token);
     if (res.ok) {
       const data = (await res.json().catch(() => null)) as {
@@ -256,13 +257,23 @@ async function resolveAlbumArt(
       const candidates = (data?.tracks?.items ?? []).filter((item) =>
         item.album?.images?.some(isSquareAlbumImage),
       );
-      const exactAlbum = albumName
+      const studioAlbums = candidates.filter(
+        (item) => item.album?.album_type === 'album',
+      );
+      const exactStudioAlbum = albumName
+        ? studioAlbums.find(
+            (item) =>
+              item.album?.name?.toLowerCase() === albumName.toLowerCase(),
+          )
+        : undefined;
+      const exactAnyAlbum = albumName
         ? candidates.find(
             (item) =>
               item.album?.name?.toLowerCase() === albumName.toLowerCase(),
           )
         : undefined;
-      const chosen = exactAlbum ?? candidates[0];
+      const chosen =
+        exactStudioAlbum ?? studioAlbums[0] ?? exactAnyAlbum ?? candidates[0];
       const cover = chosen ? pickBestImage(chosen.album?.images) : '';
       if (cover && !isVideoArtUrl(cover)) {
         if (albumArtCache.size >= MAX_ART_CACHE) {
