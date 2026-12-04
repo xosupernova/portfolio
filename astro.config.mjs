@@ -16,7 +16,6 @@ export default defineConfig({
   security: {
     csp: {
       scriptDirective: {
-        strictDynamic: true,
         resources: ["'self'", 'https://challenges.cloudflare.com'],
       },
       styleDirective: {
