@@ -8,10 +8,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "wrangler types && astro check && astro build",
     "preview": "astro preview",
     "deploy": "pnpm run build && wrangler deploy",
-    "check": "astro check",
+    "check": "wrangler types && astro check",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
