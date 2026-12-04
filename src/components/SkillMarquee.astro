@@ -19,8 +19,11 @@ const { title, items, reverse = false } = Astro.props;
     <span class="font-mono text-xs opacity-50">{items.length}</span>
   </div>
 
-  <div class:list={['marquee', reverse && 'marquee-reverse']}>
-    <ul class="marquee-track gap-3 pr-3" aria-label={title}>
+  <div
+    data-skill-marquee
+    class:list={['marquee', reverse && 'marquee-reverse']}
+  >
+    <ul data-marquee-track class="marquee-track gap-3 pr-3" aria-label={title}>
       {items.map((item) => (
         <li class="shrink-0">
           <a
@@ -35,21 +38,52 @@ const { title, items, reverse = false } = Astro.props;
         </li>
       ))}
     </ul>
-    <ul class="marquee-track gap-3 pr-3" aria-hidden="true">
-      {items.map((item) => (
-        <li class="shrink-0">
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            tabindex="-1"
-            class="inline-flex items-center gap-2 rounded-xl border border-black/10 bg-black/[0.03] px-3.5 py-2 text-xs font-medium text-neutral-800 transition hover:border-indigo-500/40 hover:bg-indigo-500/10 hover:text-indigo-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-400/10 dark:hover:text-indigo-300"
-          >
-            <Icon name={item.icon} class="text-lg" />
-            <span class="font-mono">{item.label}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
   </div>
 </div>
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>('[data-skill-marquee]')
+    .forEach((marquee) => {
+      if (marquee.children.length > 1) return;
+      const track = marquee.querySelector<HTMLElement>('[data-marquee-track]');
+      if (!track) return;
+
+      const clone = track.cloneNode(true) as HTMLElement;
+      clone.removeAttribute('data-marquee-track');
+      clone.removeAttribute('aria-label');
+      clone.setAttribute('aria-hidden', 'true');
+
+      clone.querySelectorAll<HTMLAnchorElement>('a').forEach((link) => {
+        link.tabIndex = -1;
+      });
+
+      const idMap = new Map<string, string>();
+      clone.querySelectorAll<Element>('[id]').forEach((el) => {
+        const oldId = el.id;
+        const newId = `${oldId}-mdup`;
+        idMap.set(oldId, newId);
+        el.id = newId;
+      });
+
+      if (idMap.size > 0) {
+        clone.querySelectorAll<Element>('*').forEach((el) => {
+          for (const attr of Array.from(el.attributes)) {
+            let val = attr.value;
+            let changed = false;
+            for (const [oldId, newId] of idMap) {
+              if (val.includes(oldId)) {
+                val = val
+                  .replaceAll(`url(#${oldId})`, `url(#${newId})`)
+                  .replaceAll(`#${oldId}`, `#${newId}`);
+                changed = true;
+              }
+            }
+            if (changed) el.setAttribute(attr.name, val);
+          }
+        });
+      }
+
+      marquee.appendChild(clone);
+    });
+</script>

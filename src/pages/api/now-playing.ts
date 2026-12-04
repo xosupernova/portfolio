@@ -68,6 +68,8 @@ let lastKnownTrack: NormalizedTrack | null = null;
 let lastSavedKey = '';
 let rateLimitedUntil = 0;
 let inFlightFetch: Promise<NormalizedTrack | null> | null = null;
+const albumArtCache = new Map<string, string>();
+const MAX_ART_CACHE = 50;
 
 function toIdleFallback(track: NormalizedTrack): NormalizedTrack {
   return {
@@ -106,7 +108,7 @@ async function readLastTrackFromKv(): Promise<NormalizedTrack | null> {
       fetchedAt: parsed.fetchedAt ?? Date.now(),
     };
     lastKnownTrack = restored;
-    lastSavedKey = `${restored.name}\0${restored.artist}\0${restored.url}`;
+    lastSavedKey = `${restored.name}\0${restored.artist}\0${restored.url}\0${restored.image}`;
     return restored;
   } catch {
     return null;
@@ -116,7 +118,7 @@ async function readLastTrackFromKv(): Promise<NormalizedTrack | null> {
 async function persistLastTrackToKv(track: NormalizedTrack): Promise<void> {
   const idleCopy = toIdleFallback(track);
   lastKnownTrack = idleCopy;
-  const key = `${idleCopy.name}\0${idleCopy.artist}\0${idleCopy.url}`;
+  const key = `${idleCopy.name}\0${idleCopy.artist}\0${idleCopy.url}\0${idleCopy.image}`;
   if (key === lastSavedKey) return;
   lastSavedKey = key;
 
@@ -183,17 +185,106 @@ async function getAccessToken(forceRefresh = false): Promise<string | null> {
   return cachedAccessToken;
 }
 
+function isVideoArtUrl(url: string): boolean {
+  return url.includes('/ab6742d3');
+}
+
+function isSquareAlbumImage(img: SpotifyImage): boolean {
+  if (isVideoArtUrl(img.url)) return false;
+  if (img.width && img.height && img.width !== img.height) return false;
+  return true;
+}
+
 function pickBestImage(images?: SpotifyImage[]): string {
   if (!images || images.length === 0) return '';
-  const sorted = [...images].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  const square = images.filter(isSquareAlbumImage);
+  const pool = square.length > 0 ? square : images;
+  const sorted = [...pool].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
   const medium = sorted.find((img) => (img.width ?? 0) >= 200);
   return (medium ?? sorted.at(-1))?.url ?? '';
+}
+
+function needsAlbumArtLookup(image: string, images?: SpotifyImage[]): boolean {
+  if (!image) return false;
+  if (isVideoArtUrl(image)) return true;
+  const matched = images?.find((img) => img.url === image);
+  return Boolean(
+    matched?.width && matched?.height && matched.width !== matched.height,
+  );
+}
+
+async function resolveAlbumArt(
+  track: SpotifyTrack,
+  token: string,
+): Promise<string> {
+  const initial = pickBestImage(track.album?.images);
+  if (!needsAlbumArtLookup(initial, track.album?.images)) {
+    return initial;
+  }
+
+  const primaryArtist = track.artists[0]?.name ?? '';
+  const albumName = track.album?.name ?? '';
+  const cacheKey = `${track.name.toLowerCase()}\0${primaryArtist.toLowerCase()}\0${albumName.toLowerCase()}`;
+
+  const cached = albumArtCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (
+    lastKnownTrack &&
+    lastKnownTrack.name.toLowerCase() === track.name.toLowerCase() &&
+    lastKnownTrack.artist.toLowerCase().includes(primaryArtist.toLowerCase()) &&
+    lastKnownTrack.image &&
+    !isVideoArtUrl(lastKnownTrack.image)
+  ) {
+    albumArtCache.set(cacheKey, lastKnownTrack.image);
+    return lastKnownTrack.image;
+  }
+
+  try {
+    const query = [
+      `track:${track.name}`,
+      primaryArtist ? `artist:${primaryArtist}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const searchUrl = `https://api.spotify.com/v1/search?type=track&limit=5&q=${encodeURIComponent(query)}`;
+    const res = await spotifyFetch(searchUrl, token);
+    if (res.ok) {
+      const data = (await res.json().catch(() => null)) as {
+        tracks?: { items?: SpotifyTrack[] };
+      } | null;
+      const candidates = (data?.tracks?.items ?? []).filter((item) =>
+        item.album?.images?.some(isSquareAlbumImage),
+      );
+      const exactAlbum = albumName
+        ? candidates.find(
+            (item) =>
+              item.album?.name?.toLowerCase() === albumName.toLowerCase(),
+          )
+        : undefined;
+      const chosen = exactAlbum ?? candidates[0];
+      const cover = chosen ? pickBestImage(chosen.album?.images) : '';
+      if (cover && !isVideoArtUrl(cover)) {
+        if (albumArtCache.size >= MAX_ART_CACHE) {
+          const oldestKey = albumArtCache.keys().next().value;
+          if (oldestKey) albumArtCache.delete(oldestKey);
+        }
+        albumArtCache.set(cacheKey, cover);
+        return cover;
+      }
+    }
+  } catch {
+    // Fall back to the original video thumbnail on search error
+  }
+
+  return initial;
 }
 
 function normalizeTrack(
   track: SpotifyTrack,
   nowPlaying: boolean,
   progressMs?: number,
+  imageOverride?: string,
 ): NormalizedTrack {
   const durationMs = track.duration_ms;
   const remainingMs =
@@ -207,7 +298,7 @@ function normalizeTrack(
     name: track.name,
     artist: track.artists.map((a) => a.name).join(', '),
     album: track.album?.name ?? '',
-    image: pickBestImage(track.album?.images),
+    image: imageOverride ?? pickBestImage(track.album?.images),
     url: track.external_urls?.spotify ?? 'https://open.spotify.com',
     nowPlaying,
     ...(typeof progressMs === 'number' ? { progressMs } : {}),
@@ -264,10 +355,12 @@ async function fetchTrackFromSpotify(): Promise<NormalizedTrack | null> {
       .json()
       .catch(() => null)) as SpotifyCurrentlyPlayingResponse | null;
     if (data?.currently_playing_type === 'track' && data.item?.name) {
+      const image = await resolveAlbumArt(data.item, token);
       return normalizeTrack(
         data.item,
         Boolean(data.is_playing),
         data.progress_ms,
+        image,
       );
     }
   }
@@ -287,7 +380,8 @@ async function fetchTrackFromSpotify(): Promise<NormalizedTrack | null> {
       .catch(() => null)) as SpotifyRecentlyPlayedResponse | null;
     const latest = recentData?.items?.[0]?.track;
     if (latest?.name) {
-      return normalizeTrack(latest, false);
+      const image = await resolveAlbumArt(latest, token);
+      return normalizeTrack(latest, false, undefined, image);
     }
   }
 
