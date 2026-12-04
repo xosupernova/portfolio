@@ -10,6 +10,29 @@ export default defineConfig({
   site: 'https://n0va.dev',
   // Remove if you want Astro Sessions backed by Cloudflare KV
   session: false,
+  markdown: {
+    syntaxHighlight: 'prism',
+  },
+  security: {
+    csp: {
+      scriptDirective: {
+        strictDynamic: true,
+        resources: ["'self'", 'https://challenges.cloudflare.com'],
+      },
+      directives: [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "img-src 'self' https://i.scdn.co https://opengraph.githubassets.com https://http.dog https://i.redd.it https://preview.redd.it https://i.imgur.com data:",
+        "font-src 'self'",
+        "connect-src 'self' https://challenges.cloudflare.com https://www.reddit.com",
+        'frame-src https://challenges.cloudflare.com',
+        "form-action 'self'",
+        "require-trusted-types-for 'script'",
+        'trusted-types default',
+      ],
+    },
+  },
   adapter: cloudflare({
     imageService: 'compile',
   }),

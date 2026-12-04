@@ -72,7 +72,10 @@ const previewSrc =
       <img
         src={previewSrc}
         alt={project.data.imageAlt ?? `${project.data.title} preview`}
+        width="1280"
+        height="720"
         class="aspect-video w-full object-cover"
+        decoding="async"
       />
     </div>
 

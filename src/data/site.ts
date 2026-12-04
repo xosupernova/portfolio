@@ -346,7 +346,10 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
 ];
 
-export type PoweredByPart = string | { icon: string; className?: string };
+export type PoweredByPart =
+  | string
+  | { icon: string; className?: string }
+  | { maskIcon: string; className?: string };
 
 export const POWERED_BY_VARIANTS: PoweredByPart[][] = [
   [{ icon: 'custom:tesco' }, ' meal deals'],
@@ -356,6 +359,6 @@ export const POWERED_BY_VARIANTS: PoweredByPart[][] = [
     ' steakbakes like they are glue',
   ],
   [{ icon: 'custom:grindr' }, ' hookups'],
-  ['infinite ', { icon: 'custom:redbull' }, ' cans'],
+  ['infinite ', { maskIcon: 'mask-redbull' }, ' cans'],
   ['waiting for ', { icon: 'custom:nationalrail' }, ' to update the PIS'],
 ];

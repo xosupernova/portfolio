@@ -46,7 +46,7 @@ import { formatPageTitle } from '@/data/site';
 
   function showDogFallback() {
     if (!container) return;
-    container.innerHTML = '';
+    container.textContent = '';
     const img = document.createElement('img');
     img.src = 'https://http.dog/404.jpg';
     img.alt = 'HTTP 404 Dog';
@@ -95,7 +95,7 @@ import { formatPageTitle } from '@/data/site';
         }
 
         const pick = posts[Math.floor(Math.random() * posts.length)];
-        container.innerHTML = '';
+        container.textContent = '';
 
         const link = document.createElement('a');
         link.href = pick.permalink;

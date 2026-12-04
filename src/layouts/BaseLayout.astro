@@ -1,4 +1,5 @@
 ---
+import { createHash } from 'node:crypto';
 import '@styles/global.css';
 import Header from '@components/Header.astro';
 import Footer from '@components/Footer.astro';
@@ -19,6 +20,11 @@ const {
 const baseUrl = Astro.site ?? SITE.url;
 const canonicalURL = new URL(Astro.url.pathname, baseUrl);
 const ogImageURL = new URL(ogImage, baseUrl);
+
+const THEME_INIT_SCRIPT =
+  "(()=>{try{const m=document.cookie.match(/(?:^|; )theme=([^;]+)/);const s=(m?decodeURIComponent(m[1]):null)||localStorage.getItem('theme');const d=s==='light'?false:s==='dark'?true:window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch{}})();";
+const themeScriptHash = `sha256-${createHash('sha256').update(THEME_INIT_SCRIPT, 'utf8').digest('base64')}`;
+Astro.csp?.insertScriptHash(themeScriptHash as `sha256-${string}`);
 ---
 
 <!doctype html>
@@ -44,7 +50,21 @@ const ogImageURL = new URL(ogImage, baseUrl);
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="icon" href="/img/favicon.ico" />
     <link rel="manifest" href="/manifest.json" />
-    <script is:inline src="/theme-init.js"></script>
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/fonts/google-sans-code-400.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/fonts/google-sans-code-700.woff2"
+    />
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
   </head>
   <body class="flex min-h-screen flex-col bg-gradient-to-br from-gray-50 via-white to-gray-200 text-black antialiased dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-800 dark:text-white">
     <Header />

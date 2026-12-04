@@ -138,8 +138,39 @@ const { turnstileSiteKey = '' } = Astro.props;
         });
       };
 
+      const turnstileUrl =
+        'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      const tt = (
+        window as unknown as {
+          trustedTypes?: {
+            defaultPolicy?: {
+              createScriptURL?: (input: string) => unknown;
+            } | null;
+            createPolicy: (
+              name: string,
+              rules: { createScriptURL: (input: string) => string },
+            ) => { createScriptURL: (input: string) => unknown };
+          };
+        }
+      ).trustedTypes;
+
       const script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      if (tt) {
+        const policy =
+          tt.defaultPolicy ??
+          tt.createPolicy('default', {
+            createScriptURL: (input: string) => {
+              if (input.startsWith('https://challenges.cloudflare.com/')) {
+                return input;
+              }
+              throw new TypeError(`Blocked untrusted script URL: ${input}`);
+            },
+          });
+        (script as unknown as { src: unknown }).src =
+          policy.createScriptURL?.(turnstileUrl) ?? turnstileUrl;
+      } else {
+        script.src = turnstileUrl;
+      }
       script.async = true;
       script.defer = true;
       script.addEventListener('load', renderWidget, { once: true });

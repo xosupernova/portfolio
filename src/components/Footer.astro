@@ -22,6 +22,15 @@ const currentYear = new Date().getFullYear();
           {parts.map((part) =>
             typeof part === 'string' ? (
               <span>{part}</span>
+            ) : 'maskIcon' in part ? (
+              <span
+                aria-hidden="true"
+                class:list={[
+                  'inline-block size-5 bg-current align-middle',
+                  part.maskIcon,
+                  part.className,
+                ]}
+              />
             ) : (
               <Icon
                 name={part.icon}
