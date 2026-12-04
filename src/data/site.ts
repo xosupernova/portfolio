@@ -91,89 +91,257 @@ export const SOCIALS: SocialLink[] = [
 ];
 
 export const ABOUT_HIGHLIGHTS = [
-  'Web Developer',
-  'Bluey Connoisseur',
   'Systems Administrator',
+  'Infrastructure & Networking',
+  'Web Developer',
+  'Automation Enthusiast',
+  'Bluey Connoisseur',
   'Dog Lover',
-  'JavaScript Enthusiast',
-  'React and Astro Developer',
 ] as const;
+
+export const ABOUT_SPECS: { label: string; value: string }[] = [
+  { label: 'Name', value: 'Nova Bowley' },
+  { label: 'Role', value: 'Systems Administrator & Web Developer' },
+  { label: 'Infra', value: 'Linux · Docker · pfSense · Nginx · Grafana' },
+  { label: 'Cloud', value: 'Cloudflare · Workers · DNS · CI/CD' },
+  { label: 'Code', value: 'Bash · PowerShell · TypeScript · Astro · React' },
+  { label: 'Off-duty', value: 'Music on repeat · Dogs · Bluey' },
+];
+
+export const ABOUT_BIO: string[] = [
+  "Hey, I'm Nova — a Systems Administrator and Web Developer focused on building reliable infrastructure, clean network setups, and fast web tooling to sit on top of them.",
+  'Most of my time goes into running and hardening Linux servers, orchestrating containerized services with Docker and Portainer, managing pfSense firewalls and Nginx/Apache reverse proxies, and keeping visibility tight with Grafana and Sentry — backed by Cloudflare for DNS, edge routing, and Workers.',
+  "On the development side, I automate day-to-day ops in Bash, PowerShell, Python, and TypeScript, and build lean web apps with Astro, React, and Tailwind CSS. Off the clock, I'm usually listening to music on repeat, hanging out with dogs, or unironically defending Bluey as peak television.",
+];
+
+export interface AboutFocusArea {
+  command: string;
+  title: string;
+  description: string;
+  icon: string;
+  tags: string[];
+}
+
+export const ABOUT_FOCUS_AREAS: AboutFocusArea[] = [
+  {
+    command: 'infra.yml',
+    title: 'Systems & Infrastructure',
+    description:
+      'Linux server administration, containerized workloads, reverse proxies, firewall rules, and real-time metrics monitoring.',
+    icon: 'devicon:docker',
+    tags: ['Docker', 'pfSense', 'Nginx', 'Grafana'],
+  },
+  {
+    command: 'edge.toml',
+    title: 'Cloud & Edge',
+    description:
+      'Cloudflare DNS, Workers, KV storage, edge security, and automated deployments built for low latency and high uptime.',
+    icon: 'devicon:cloudflare',
+    tags: ['Cloudflare', 'Workers', 'KV', 'CI/CD'],
+  },
+  {
+    command: 'web.ts',
+    title: 'Automation & Web',
+    description:
+      'Ops scripting in Bash, PowerShell, and TypeScript alongside clean, minimal web apps built with Astro and React.',
+    icon: 'devicon:typescript',
+    tags: ['Bash', 'PowerShell', 'TypeScript', 'Astro'],
+  },
+];
+
+export interface SkillItem {
+  label: string;
+  icon: string;
+  url: string;
+}
 
 export interface SkillGroup {
   title: string;
-  items: { label: string; icon: string }[];
+  items: SkillItem[];
 }
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
-    title: 'Languages Known',
+    title: 'Infrastructure & Software',
     items: [
-      { label: 'NodeJS', icon: 'devicon:nodejs' },
-      { label: 'TypeScript', icon: 'devicon:typescript' },
-      { label: 'Yaml', icon: 'devicon:yaml' },
-      { label: 'JavaScript', icon: 'devicon:javascript' },
-      { label: 'HTML5', icon: 'devicon:html5' },
-      { label: 'CSS3', icon: 'devicon:css3' },
-      { label: 'Markdown', icon: 'devicon:markdown' },
-      { label: 'C#', icon: 'devicon:csharp' },
-      { label: 'Python', icon: 'devicon:python' },
-      { label: 'Java', icon: 'devicon:java' },
-      { label: 'Rust', icon: 'devicon:rust' },
-      { label: 'Go', icon: 'devicon:go' },
-      { label: 'Lua', icon: 'devicon:lua' },
-      { label: 'Bash', icon: 'devicon:bash' },
-      { label: 'PowerShell', icon: 'devicon:powershell' },
+      {
+        label: 'Cloudflare',
+        icon: 'devicon:cloudflare',
+        url: 'https://www.cloudflare.com',
+      },
+      {
+        label: 'Cloudflare Workers',
+        icon: 'devicon:cloudflareworkers',
+        url: 'https://workers.cloudflare.com',
+      },
+      {
+        label: 'Docker',
+        icon: 'devicon:docker',
+        url: 'https://www.docker.com',
+      },
+      {
+        label: 'Portainer',
+        icon: 'devicon:portainer',
+        url: 'https://www.portainer.io',
+      },
+      {
+        label: 'PfSense',
+        icon: 'devicon:pfsense',
+        url: 'https://www.pfsense.org',
+      },
+      { label: 'Nginx', icon: 'devicon:nginx', url: 'https://nginx.org' },
+      {
+        label: 'Apache',
+        icon: 'devicon:apache',
+        url: 'https://httpd.apache.org',
+      },
+      { label: 'Grafana', icon: 'devicon:grafana', url: 'https://grafana.com' },
+      { label: 'Sentry', icon: 'devicon:sentry', url: 'https://sentry.io' },
+      {
+        label: 'PM2.js',
+        icon: 'devicon:pm2',
+        url: 'https://pm2.keymetrics.io',
+      },
+      { label: 'MariaDB', icon: 'devicon:mariadb', url: 'https://mariadb.org' },
+      { label: 'MySQL', icon: 'devicon:mysql', url: 'https://www.mysql.com' },
+      { label: 'Redis', icon: 'devicon:redis', url: 'https://redis.io' },
+      {
+        label: 'MongoDB',
+        icon: 'devicon:mongodb',
+        url: 'https://www.mongodb.com',
+      },
+      { label: 'Prisma', icon: 'devicon:prisma', url: 'https://www.prisma.io' },
+      { label: 'Github', icon: 'devicon:github', url: 'https://github.com' },
+      {
+        label: 'Gitlab',
+        icon: 'devicon:gitlab',
+        url: 'https://about.gitlab.com',
+      },
+      { label: 'Vercel', icon: 'devicon:vercel', url: 'https://vercel.com' },
+      {
+        label: 'VSCode',
+        icon: 'devicon:vscode',
+        url: 'https://code.visualstudio.com',
+      },
+      { label: 'Swagger', icon: 'devicon:swagger', url: 'https://swagger.io' },
+      { label: 'NPM', icon: 'devicon:npm', url: 'https://www.npmjs.com' },
+      { label: 'Yarn', icon: 'devicon:yarn', url: 'https://yarnpkg.com' },
+      { label: 'Nuget', icon: 'devicon:nuget', url: 'https://www.nuget.org' },
+      {
+        label: 'Webpack',
+        icon: 'devicon:webpack',
+        url: 'https://webpack.js.org',
+      },
+      { label: 'Notion', icon: 'devicon:notion', url: 'https://www.notion.so' },
+      { label: 'Slack', icon: 'devicon:slack', url: 'https://slack.com' },
+      { label: 'Trello', icon: 'devicon:trello', url: 'https://trello.com' },
     ],
   },
   {
-    title: 'Frameworks Known',
+    title: 'Scripting & Languages',
     items: [
-      { label: 'React', icon: 'devicon:react' },
-      { label: 'Astro', icon: 'devicon:astro' },
-      { label: 'NextJS', icon: 'devicon:nextjs' },
-      { label: 'Discord.js', icon: 'devicon:discordjs' },
-      { label: 'TailwindCSS', icon: 'devicon:tailwindcss' },
-      { label: 'Bootstrap', icon: 'devicon:bootstrap' },
-      { label: 'Express', icon: 'devicon:express' },
-      { label: 'SvelteKit', icon: 'devicon:svelte' },
-      { label: 'Vue', icon: 'devicon:vuejs' },
-      { label: 'Angular', icon: 'devicon:angularjs' },
-      { label: 'Svelte', icon: 'devicon:svelte' },
-      { label: 'Electron', icon: 'devicon:electron' },
-      { label: 'React Native', icon: 'devicon:react' },
-      { label: 'NuxtJS', icon: 'devicon:nuxtjs' },
+      {
+        label: 'Bash',
+        icon: 'devicon:bash',
+        url: 'https://www.gnu.org/software/bash/',
+      },
+      {
+        label: 'PowerShell',
+        icon: 'devicon:powershell',
+        url: 'https://learn.microsoft.com/en-us/powershell/',
+      },
+      {
+        label: 'Python',
+        icon: 'devicon:python',
+        url: 'https://www.python.org',
+      },
+      { label: 'Yaml', icon: 'devicon:yaml', url: 'https://yaml.org' },
+      {
+        label: 'TypeScript',
+        icon: 'devicon:typescript',
+        url: 'https://www.typescriptlang.org',
+      },
+      { label: 'NodeJS', icon: 'devicon:nodejs', url: 'https://nodejs.org' },
+      {
+        label: 'JavaScript',
+        icon: 'devicon:javascript',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+      },
+      { label: 'Go', icon: 'devicon:go', url: 'https://go.dev' },
+      { label: 'Rust', icon: 'devicon:rust', url: 'https://www.rust-lang.org' },
+      {
+        label: 'C#',
+        icon: 'devicon:csharp',
+        url: 'https://learn.microsoft.com/en-us/dotnet/csharp/',
+      },
+      { label: 'Java', icon: 'devicon:java', url: 'https://dev.java' },
+      { label: 'Lua', icon: 'devicon:lua', url: 'https://www.lua.org' },
+      {
+        label: 'HTML5',
+        icon: 'devicon:html5',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/HTML',
+      },
+      {
+        label: 'CSS3',
+        icon: 'devicon:css3',
+        url: 'https://developer.mozilla.org/en-US/docs/Web/CSS',
+      },
+      {
+        label: 'Markdown',
+        icon: 'devicon:markdown',
+        url: 'https://www.markdownguide.org',
+      },
     ],
   },
   {
-    title: 'Software Known',
+    title: 'Web Frameworks',
     items: [
-      { label: 'Apache', icon: 'devicon:apache' },
-      { label: 'Cloudflare', icon: 'devicon:cloudflare' },
-      { label: 'Cloudflare Workers', icon: 'devicon:cloudflareworkers' },
-      { label: 'Docker', icon: 'devicon:docker' },
-      { label: 'Github', icon: 'devicon:github' },
-      { label: 'Gitlab', icon: 'devicon:gitlab' },
-      { label: 'Grafana', icon: 'devicon:grafana' },
-      { label: 'MariaDB', icon: 'devicon:mariadb' },
-      { label: 'MongoDB', icon: 'devicon:mongodb' },
-      { label: 'MySQL', icon: 'devicon:mysql' },
-      { label: 'Nginx', icon: 'devicon:nginx' },
-      { label: 'Notion', icon: 'devicon:notion' },
-      { label: 'NPM', icon: 'devicon:npm' },
-      { label: 'Nuget', icon: 'devicon:nuget' },
-      { label: 'PfSense', icon: 'devicon:pfsense' },
-      { label: 'PM2.js', icon: 'devicon:pm2' },
-      { label: 'Portainer', icon: 'devicon:portainer' },
-      { label: 'Prisma', icon: 'devicon:prisma' },
-      { label: 'Redis', icon: 'devicon:redis' },
-      { label: 'Sentry', icon: 'devicon:sentry' },
-      { label: 'Slack', icon: 'devicon:slack' },
-      { label: 'Swagger', icon: 'devicon:swagger' },
-      { label: 'Trello', icon: 'devicon:trello' },
-      { label: 'Vercel', icon: 'devicon:vercel' },
-      { label: 'VSCode', icon: 'devicon:vscode' },
-      { label: 'Webpack', icon: 'devicon:webpack' },
-      { label: 'Yarn', icon: 'devicon:yarn' },
+      { label: 'Astro', icon: 'devicon:astro', url: 'https://astro.build' },
+      { label: 'React', icon: 'devicon:react', url: 'https://react.dev' },
+      { label: 'NextJS', icon: 'devicon:nextjs', url: 'https://nextjs.org' },
+      {
+        label: 'TailwindCSS',
+        icon: 'devicon:tailwindcss',
+        url: 'https://tailwindcss.com',
+      },
+      {
+        label: 'Express',
+        icon: 'devicon:express',
+        url: 'https://expressjs.com',
+      },
+      {
+        label: 'Discord.js',
+        icon: 'devicon:discordjs',
+        url: 'https://discord.js.org',
+      },
+      {
+        label: 'SvelteKit',
+        icon: 'devicon:svelte',
+        url: 'https://svelte.dev/docs/kit',
+      },
+      { label: 'Svelte', icon: 'devicon:svelte', url: 'https://svelte.dev' },
+      { label: 'Vue', icon: 'devicon:vuejs', url: 'https://vuejs.org' },
+      { label: 'NuxtJS', icon: 'devicon:nuxtjs', url: 'https://nuxt.com' },
+      {
+        label: 'Angular',
+        icon: 'devicon:angularjs',
+        url: 'https://angular.dev',
+      },
+      {
+        label: 'Bootstrap',
+        icon: 'devicon:bootstrap',
+        url: 'https://getbootstrap.com',
+      },
+      {
+        label: 'Electron',
+        icon: 'devicon:electron',
+        url: 'https://www.electronjs.org',
+      },
+      {
+        label: 'React Native',
+        icon: 'devicon:react',
+        url: 'https://reactnative.dev',
+      },
     ],
   },
 ];

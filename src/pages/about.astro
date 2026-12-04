@@ -2,12 +2,32 @@
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Icon from '@components/Icon.astro';
 import SkillMarquee from '@components/SkillMarquee.astro';
+import TerminalCard from '@components/TerminalCard.astro';
 import {
+  ABOUT_BIO,
+  ABOUT_FOCUS_AREAS,
   ABOUT_HIGHLIGHTS,
+  ABOUT_SPECS,
   formatPageTitle,
   SITE,
   SKILL_GROUPS,
+  SOCIALS,
 } from '@/data/site';
+
+const quickSocials = SOCIALS.filter((s) =>
+  ['GitHub', 'Discord', 'Fluxer', 'Email'].includes(s.label),
+);
+
+const paletteSwatches = [
+  'bg-neutral-800',
+  'bg-rose-500',
+  'bg-emerald-500',
+  'bg-amber-400',
+  'bg-indigo-500',
+  'bg-fuchsia-500',
+  'bg-sky-400',
+  'bg-neutral-200',
+];
 ---
 
 <BaseLayout
@@ -15,47 +35,226 @@ import {
   description="Nova Bowley portfolio about page"
   ogImage="/img/meta/about.png"
 >
-  <div class="mx-auto flex min-h-[60vh] max-w-5xl flex-col gap-16 px-6 py-16">
-    <header class="space-y-4 text-center">
-      <h1 class="text-4xl font-extrabold md:text-5xl">{SITE.author}'s</h1>
-      <h2 class="text-2xl font-semibold md:text-3xl">About Page</h2>
-    </header>
+  <div class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>
 
-    <div class="grid grid-cols-1 items-center gap-10 md:grid-cols-2">
-      <div class="flex justify-center md:justify-start">
-        <img
-          src="/img/me.webp"
-          alt={SITE.author}
-          width="288"
-          height="288"
-          class="size-72 rounded-full border border-black/10 object-cover shadow-xl dark:border-white/10"
-          loading="lazy"
-        />
-      </div>
+    <div class="mx-auto max-w-5xl space-y-16 px-6 pt-12 pb-16">
+      <section class="space-y-8">
+        <div class="space-y-3 text-center">
+          <button
+            type="button"
+            data-open-shell
+            title="Open interactive terminal (` or Ctrl+K)"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+          >
+            <span class="size-2 rounded-full bg-emerald-500"></span>
+            <span>nova@n0va.dev:~$ ./nova.sh --about</span>
+          </button>
 
-      <ul class="space-y-3 pl-1 text-lg">
-        {ABOUT_HIGHLIGHTS.map((highlight) => (
-          <li class="flex items-start gap-3">
-            <Icon
-              name="custom:shark"
-              class="mt-1 size-6 text-sky-600 dark:text-sky-400"
-            />
-            <span class="leading-snug font-medium text-slate-800 dark:text-slate-200">
-              {highlight}
+          <h1 class="text-4xl font-extrabold tracking-tight md:text-6xl">
+            About{' '}
+            <span class="text-indigo-600 dark:text-indigo-400">
+              {SITE.shortAuthor}
             </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+          </h1>
+        </div>
 
-    <div class="flex flex-col gap-4">
-      {SKILL_GROUPS.map((group, idx) => (
-        <SkillMarquee
-          title={group.title}
-          items={group.items}
-          reverse={idx % 2 === 1}
-        />
-      ))}
+        <TerminalCard title="about.sh — zsh">
+          <div class="space-y-3">
+            <p class="flex items-center gap-2 text-xs opacity-70">
+              <span class="text-emerald-600 dark:text-emerald-400">$</span>
+              <span>fastfetch --me</span>
+            </p>
+
+            <div class="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+              <img
+                src="/img/me.webp"
+                alt={SITE.author}
+                width="176"
+                height="176"
+                class="size-36 shrink-0 rounded-2xl border border-black/10 object-cover shadow-lg sm:size-44 dark:border-white/15"
+                loading="eager"
+              />
+
+              <div class="flex min-w-0 flex-1 flex-col gap-1 text-xs">
+                <div class="font-bold tracking-tight">
+                  <span class="text-emerald-600 dark:text-emerald-400">
+                    nova
+                  </span>
+                  <span class="opacity-60">@</span>
+                  <span class="text-indigo-600 dark:text-indigo-400">
+                    n0va.dev
+                  </span>
+                </div>
+                <div class="mb-0.5 text-neutral-400 dark:text-neutral-600">
+                  ──────────────
+                </div>
+
+                {ABOUT_SPECS.map((spec) => (
+                  <div class="flex min-w-0 items-baseline gap-2">
+                    <span class="w-18 shrink-0 font-semibold text-indigo-600 dark:text-indigo-400">
+                      {`${spec.label}:`}
+                    </span>
+                    <span class="min-w-0 text-neutral-800 dark:text-neutral-200">
+                      {spec.value}
+                    </span>
+                  </div>
+                ))}
+
+                <div class="mt-2 flex items-center gap-1" aria-hidden="true">
+                  {paletteSwatches.map((colorClass) => (
+                    <span
+                      class:list={[
+                        'inline-block h-3 w-4 rounded-xs',
+                        colorClass,
+                      ]}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3 border-t border-black/10 pt-5 dark:border-white/10">
+            <p class="flex items-center gap-2 text-xs opacity-70">
+              <span class="text-emerald-600 dark:text-emerald-400">$</span>
+              <span>cat ~/bio.md</span>
+            </p>
+
+            <div class="space-y-3 font-sans text-sm leading-relaxed text-neutral-800 sm:text-[15px] dark:text-neutral-200">
+              {ABOUT_BIO.map((paragraph) => (
+                <p>{paragraph}</p>
+              ))}
+            </div>
+          </div>
+
+          <div class="space-y-3 border-t border-black/10 pt-5 dark:border-white/10">
+            <p class="flex items-center gap-2 text-xs opacity-70">
+              <span class="text-emerald-600 dark:text-emerald-400">$</span>
+              <span>ls ~/highlights</span>
+            </p>
+
+            <ul class="flex flex-wrap gap-2">
+              {ABOUT_HIGHLIGHTS.map((highlight) => (
+                <li class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/[0.03] px-3 py-1.5 text-xs font-medium text-neutral-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-200">
+                  <Icon
+                    name="custom:shark"
+                    class="size-4 text-sky-600 dark:text-sky-400"
+                  />
+                  <span>{highlight}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-5 dark:border-white/10">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a
+                href="/projects"
+                class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+              >
+                <Icon name="line-md:folder" class="size-4" />
+                <span>cd /projects</span>
+              </a>
+              <a
+                href="/contact"
+                class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <Icon name="line-md:phone" class="size-4" />
+                <span>./contact.sh</span>
+              </a>
+              <a
+                href="/"
+                class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <Icon name="line-md:home" class="size-4" />
+                <span>cd ~</span>
+              </a>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              {quickSocials.map((social) => (
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.label}
+                  title={social.label}
+                  class="inline-flex size-9 items-center justify-center rounded-lg border border-transparent text-neutral-700 transition-colors hover:border-black/10 hover:bg-black/5 hover:text-black dark:text-neutral-300 dark:hover:border-white/10 dark:hover:bg-white/10 dark:hover:text-white"
+                >
+                  <Icon
+                    name={social.icon}
+                    strokeWidth={social.strokeWidth}
+                    class="size-5"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        </TerminalCard>
+      </section>
+
+      <section class="space-y-6">
+        <div class="space-y-1">
+          <p class="font-mono text-xs text-indigo-600 dark:text-indigo-400">
+            $ cat ~/focus.json
+          </p>
+          <h2 class="text-2xl font-bold tracking-tight md:text-3xl">
+            What I Work On
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {ABOUT_FOCUS_AREAS.map((area) => (
+            <article class="flex flex-col justify-between gap-4 rounded-2xl border border-black/10 bg-white/75 p-6 shadow-sm backdrop-blur transition hover:border-indigo-500/30 dark:border-white/10 dark:bg-neutral-950/65 dark:hover:border-indigo-400/30">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex size-10 items-center justify-center rounded-xl border border-black/10 bg-black/[0.03] dark:border-white/10 dark:bg-white/[0.04]">
+                    <Icon name={area.icon} class="text-2xl" />
+                  </span>
+                  <span class="font-mono text-xs opacity-50">
+                    {area.command}
+                  </span>
+                </div>
+
+                <h3 class="text-lg font-bold tracking-tight">{area.title}</h3>
+                <p class="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                  {area.description}
+                </p>
+              </div>
+
+              <ul class="flex flex-wrap gap-1.5 pt-1">
+                {area.tags.map((tag) => (
+                  <li class="rounded-md bg-black/5 px-2 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="space-y-6">
+        <div class="space-y-1">
+          <p class="font-mono text-xs text-indigo-600 dark:text-indigo-400">
+            $ ls -la ~/skills
+          </p>
+          <h2 class="text-2xl font-bold tracking-tight md:text-3xl">
+            Tech Stack &amp; Tools
+          </h2>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          {SKILL_GROUPS.map((group, idx) => (
+            <SkillMarquee
+              title={group.title}
+              items={group.items}
+              reverse={idx % 2 === 1}
+            />
+          ))}
+        </div>
+      </section>
     </div>
   </div>
 </BaseLayout>

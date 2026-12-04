@@ -541,7 +541,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
       appendLine([
         makeSpan(data.host, 'font-semibold text-indigo-400'),
         makeSpan(
-          `  ${data.author} — Web Developer & Systems Administrator`,
+          `  ${data.author} — Systems Administrator & Web Developer`,
           'text-neutral-100',
         ),
       ]);
@@ -627,7 +627,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             makeSpan(` (${data.host})`, 'text-neutral-400'),
           ]);
           appendLine(
-            'Web Developer & Systems Administrator building fast web apps with Astro, React, TypeScript, and Cloudflare Workers.',
+            'Systems Administrator & Web Developer running reliable infrastructure, Linux & Cloudflare edge stacks, and fast web apps.',
             'text-neutral-300',
           );
           appendLine([
@@ -1330,7 +1330,12 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
           } else if (cmd === 'theme') {
             candidates = ['dark', 'light', 'toggle'];
           } else if (cmd === 'skills') {
-            candidates = ['languages', 'frameworks', 'software'];
+            candidates = [
+              'infrastructure',
+              'software',
+              'languages',
+              'frameworks',
+            ];
           }
           const matches = candidates.filter((c) => c.startsWith(argPrefix));
           if (matches.length === 1) {
