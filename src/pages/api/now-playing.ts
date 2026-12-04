@@ -59,12 +59,75 @@ interface CachedPayload {
 
 const PLAYING_CACHE_MS = 3_000;
 const IDLE_CACHE_MS = 15_000;
+const KV_LAST_TRACK_KEY = 'spotify:last-track';
 
 let cachedAccessToken: string | null = null;
 let cachedTokenExpiresAt = 0;
 let cachedPayload: CachedPayload | null = null;
+let lastKnownTrack: NormalizedTrack | null = null;
+let lastSavedKey = '';
 let rateLimitedUntil = 0;
 let inFlightFetch: Promise<NormalizedTrack | null> | null = null;
+
+function toIdleFallback(track: NormalizedTrack): NormalizedTrack {
+  return {
+    name: track.name,
+    artist: track.artist,
+    album: track.album,
+    image: track.image,
+    url: track.url,
+    nowPlaying: false,
+    ...(typeof track.durationMs === 'number'
+      ? { durationMs: track.durationMs }
+      : {}),
+    fetchedAt: track.fetchedAt,
+  };
+}
+
+async function readLastTrackFromKv(): Promise<NormalizedTrack | null> {
+  if (lastKnownTrack) return toIdleFallback(lastKnownTrack);
+  const kv = env.COMMIT_KV ?? env.RATE_LIMIT_KV;
+  if (!kv) return null;
+  try {
+    const raw = await kv.get(KV_LAST_TRACK_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NormalizedTrack> | null;
+    if (!parsed?.name || !parsed.artist) return null;
+    const restored: NormalizedTrack = {
+      name: parsed.name,
+      artist: parsed.artist,
+      album: parsed.album ?? '',
+      image: parsed.image ?? '',
+      url: parsed.url ?? 'https://open.spotify.com',
+      nowPlaying: false,
+      ...(typeof parsed.durationMs === 'number'
+        ? { durationMs: parsed.durationMs }
+        : {}),
+      fetchedAt: parsed.fetchedAt ?? Date.now(),
+    };
+    lastKnownTrack = restored;
+    lastSavedKey = `${restored.name}\0${restored.artist}\0${restored.url}`;
+    return restored;
+  } catch {
+    return null;
+  }
+}
+
+async function persistLastTrackToKv(track: NormalizedTrack): Promise<void> {
+  const idleCopy = toIdleFallback(track);
+  lastKnownTrack = idleCopy;
+  const key = `${idleCopy.name}\0${idleCopy.artist}\0${idleCopy.url}`;
+  if (key === lastSavedKey) return;
+  lastSavedKey = key;
+
+  const kv = env.COMMIT_KV ?? env.RATE_LIMIT_KV;
+  if (!kv) return;
+  try {
+    await kv.put(KV_LAST_TRACK_KEY, JSON.stringify(idleCopy));
+  } catch {
+    // Ignore KV write errors
+  }
+}
 
 function encodeBasicAuth(clientId: string, clientSecret: string): string {
   return btoa(`${clientId}:${clientSecret}`);
@@ -234,8 +297,8 @@ async function fetchTrackFromSpotify(): Promise<NormalizedTrack | null> {
 async function getNowPlayingTrack(): Promise<NormalizedTrack | null> {
   const now = Date.now();
 
-  if (now < rateLimitedUntil && cachedPayload) {
-    return cachedPayload.track;
+  if (now < rateLimitedUntil) {
+    return cachedPayload?.track ?? (await readLastTrackFromKv());
   }
 
   if (cachedPayload && now < cachedPayload.expiresAt) {
@@ -244,15 +307,28 @@ async function getNowPlayingTrack(): Promise<NormalizedTrack | null> {
 
   if (!inFlightFetch) {
     inFlightFetch = fetchTrackFromSpotify()
-      .then((track) => {
-        const ttl = track?.nowPlaying
-          ? Math.min(
-              PLAYING_CACHE_MS,
-              Math.max(1_000, (track.remainingMs ?? PLAYING_CACHE_MS) + 300),
-            )
-          : IDLE_CACHE_MS;
-        cachedPayload = { track, expiresAt: Date.now() + ttl };
-        return track;
+      .then(async (freshTrack) => {
+        if (freshTrack) {
+          await persistLastTrackToKv(freshTrack);
+          const ttl = freshTrack.nowPlaying
+            ? Math.min(
+                PLAYING_CACHE_MS,
+                Math.max(
+                  1_000,
+                  (freshTrack.remainingMs ?? PLAYING_CACHE_MS) + 300,
+                ),
+              )
+            : IDLE_CACHE_MS;
+          cachedPayload = { track: freshTrack, expiresAt: Date.now() + ttl };
+          return freshTrack;
+        }
+
+        const fallback = await readLastTrackFromKv();
+        cachedPayload = {
+          track: fallback,
+          expiresAt: Date.now() + IDLE_CACHE_MS,
+        };
+        return fallback;
       })
       .finally(() => {
         inFlightFetch = null;
@@ -270,8 +346,9 @@ export const GET: APIRoute = async () => {
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {
+    const fallback = cachedPayload?.track ?? (await readLastTrackFromKv());
     return Response.json(
-      { track: cachedPayload?.track ?? null },
+      { track: fallback },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   }

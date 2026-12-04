@@ -33,10 +33,43 @@ const justifyClass = align === 'left' ? 'justify-start' : 'justify-center';
   }
 
   const CACHE_KEY = 'nowPlaying:lastTrack';
-  const CACHE_TTL_MS = 30_000;
+  const FRESH_PLAYING_TTL_MS = 30_000;
   const PLAYING_POLL_MS = 4_000;
   const IDLE_POLL_MS = 15_000;
   const BAR_WIDTH = 16;
+
+  function toIdleTrack(track: Track): Track {
+    return {
+      name: track.name,
+      artist: track.artist,
+      album: track.album,
+      url: track.url,
+      image: track.image,
+      nowPlaying: false,
+      durationMs: track.durationMs,
+      fetchedAt: track.fetchedAt,
+    };
+  }
+
+  function readCachedTrack(): { track: Track; savedAt: number } | null {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (!cached) return null;
+      const parsed = JSON.parse(cached) as {
+        track?: Track;
+        savedAt?: number;
+      } | null;
+      if (parsed?.track?.name && parsed.track.artist) {
+        return {
+          track: parsed.track,
+          savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0,
+        };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  }
 
   const PALETTE_SWATCHES = [
     'bg-neutral-800',
@@ -275,26 +308,12 @@ const justifyClass = align === 'left' ? 'justify-start' : 'justify-center';
       progressEl = renderWidget(container, track);
     };
 
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as {
-          track?: Track;
-          savedAt?: number;
-        } | null;
-        if (
-          parsed?.track?.name &&
-          parsed.track.artist &&
-          typeof parsed.savedAt === 'number' &&
-          Date.now() - parsed.savedAt < CACHE_TTL_MS
-        ) {
-          applyTrack(parsed.track);
-        } else {
-          localStorage.removeItem(CACHE_KEY);
-        }
-      }
-    } catch {
-      // Ignore storage errors
+    const initialCache = readCachedTrack();
+    if (initialCache) {
+      const isFresh = Date.now() - initialCache.savedAt < FRESH_PLAYING_TTL_MS;
+      applyTrack(
+        isFresh ? initialCache.track : toIdleTrack(initialCache.track),
+      );
     }
 
     // Smoothly tick the fastfetch progress bar every second while playing
@@ -337,22 +356,24 @@ const justifyClass = align === 'left' ? 'justify-start' : 'justify-center';
           const data = (await res.json()) as { track?: Track | null };
           track = data.track ?? null;
         }
-        applyTrack(track);
 
-        try {
-          if (track) {
+        if (track) {
+          applyTrack(track);
+          try {
             localStorage.setItem(
               CACHE_KEY,
               JSON.stringify({ track, savedAt: Date.now() }),
             );
-          } else {
-            localStorage.removeItem(CACHE_KEY);
+          } catch {
+            // Ignore storage errors
           }
-        } catch {
-          // Ignore storage errors
+        } else {
+          const fallback = activeTrack ?? readCachedTrack()?.track ?? null;
+          applyTrack(fallback ? toIdleTrack(fallback) : null);
         }
       } catch {
-        applyTrack(null);
+        const fallback = activeTrack ?? readCachedTrack()?.track ?? null;
+        applyTrack(fallback ? toIdleTrack(fallback) : null);
       } finally {
         scheduleNext(track);
       }
