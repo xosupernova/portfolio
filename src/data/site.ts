@@ -74,7 +74,7 @@ export interface SshKeyInfo {
 
 export const SSH_KEYS: SshKeyInfo[] = [
   {
-    label: 'Git Commit & Tag Signing',
+    label: 'Personal-Signing (Git Commit & Tag Signing)',
     usage: 'Git Signing',
     type: 'ssh-ed25519',
     fingerprint: 'SHA256:KSfEX2gZ+sHcZCBeKSXygqPKd8Ng+VYTfEVbRBkKdWk',
@@ -82,20 +82,12 @@ export const SSH_KEYS: SshKeyInfo[] = [
       'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG80rUHxZ3DganZszjTMsKMQ0ZWk6vzeeU4fGoCRcRcn',
   },
   {
-    label: 'SSH Auth #1',
+    label: 'Main-SSH',
     usage: 'Authentication',
     type: 'ssh-ed25519',
-    fingerprint: 'SHA256:QUEy4UacQCHxwHdhv3hFJLxQ+eXmMhPSa5SBhF1NOyE',
+    fingerprint: 'SHA256:QTs4oye/m56gSdRyLIwG/nWb1RMxHqv6xLgzgkjNwac',
     publicKey:
-      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIolEfrbHWOhgGZOs7dXCdHQwOaHajhAURoiumJlX+A+',
-  },
-  {
-    label: 'SSH Auth #2',
-    usage: 'Authentication',
-    type: 'ssh-ed25519',
-    fingerprint: 'SHA256:z8w2c/TZWrPB/f1xLyrjOczCmNzsKb1jHWP4WotjvmQ',
-    publicKey:
-      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtFdlbMarvdAnLo8z9/Yay7PAUG86GCaQgABsKWukoT',
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDuy03bnVIpMQ9uz4ttHsivVpusvaguh+gUZoD36kT2n Main-SSH',
   },
 ];
 
