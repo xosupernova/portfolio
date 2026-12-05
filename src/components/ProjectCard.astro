@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Icon from '@components/Icon.astro';
 
 interface Props {
   project: CollectionEntry<'projects'>;
@@ -11,12 +12,17 @@ const previewSrc =
   project.data.image ??
   `https://opengraph.githubassets.com/1/${project.data.owner}/${project.data.repo}`;
 const repoUrl = `https://github.com/${project.data.owner}/${project.data.repo}`;
+const year = project.data.publishedAt.getFullYear();
 ---
 
-<li class="group overflow-hidden rounded-xl border border-black/10 bg-white/70 backdrop-blur transition-colors hover:border-indigo-500/40 dark:border-white/10 dark:bg-black/40">
+<li
+  data-project-card
+  data-project-tags={project.data.tags.map((t) => t.toLowerCase()).join(',')}
+  class="group flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/75 shadow-sm backdrop-blur transition hover:border-indigo-500/40 dark:border-white/10 dark:bg-neutral-950/65 dark:hover:border-indigo-400/40"
+>
   <a
     href={`/projects/${project.id}`}
-    class="block aspect-video w-full overflow-hidden bg-black/5 dark:bg-white/5"
+    class="relative block aspect-video w-full overflow-hidden border-b border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5"
   >
     <img
       src={previewSrc}
@@ -27,46 +33,70 @@ const repoUrl = `https://github.com/${project.data.owner}/${project.data.repo}`;
       loading="lazy"
       decoding="async"
     />
-  </a>
-  <div class="p-5">
-    <Heading class="mb-1 text-xl font-semibold">
-      <a href={`/projects/${project.id}`} class="hover:underline">
-        {project.data.title}
-      </a>
-    </Heading>
-    <p class="mb-3 text-sm opacity-80">{project.data.description}</p>
-    {project.data.tags.length > 0 && (
-      <div class="mb-4 flex flex-wrap gap-2">
-        {project.data.tags.map((tag) => (
-          <span class="rounded bg-black/5 px-2 py-0.5 font-mono text-xs dark:bg-white/10">
-            {tag}
-          </span>
-        ))}
-      </div>
+    {project.data.featured && (
+      <span class="absolute top-3 right-3 rounded-full border border-emerald-400/30 bg-neutral-950/75 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-400 backdrop-blur">
+        featured
+      </span>
     )}
-    <div class="flex gap-4 font-mono text-xs">
+  </a>
+
+  <div class="flex flex-1 flex-col justify-between gap-4 p-5">
+    <div class="space-y-3">
+      <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+        <span class="truncate">{`~/projects/${project.id}`}</span>
+        <span class="shrink-0">{year}</span>
+      </div>
+
+      <Heading class="text-xl font-bold tracking-tight">
+        <a
+          href={`/projects/${project.id}`}
+          class="transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+        >
+          {project.data.title}
+        </a>
+      </Heading>
+
+      <p class="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+        {project.data.description}
+      </p>
+
+      {project.data.tags.length > 0 && (
+        <ul class="flex flex-wrap gap-1.5 pt-0.5">
+          {project.data.tags.map((tag) => (
+            <li class="rounded-md bg-black/5 px-2 py-0.5 font-mono text-[11px] text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
+              {`#${tag}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 border-t border-black/10 pt-3.5 font-mono text-xs dark:border-white/10">
       <a
         href={`/projects/${project.id}`}
-        class="underline underline-offset-4 hover:text-indigo-500 dark:hover:text-indigo-400"
+        class="inline-flex items-center gap-1.5 font-medium text-indigo-600 transition hover:text-indigo-500 hover:underline dark:text-indigo-400 dark:hover:text-indigo-300"
       >
-        Readme
+        <Icon name="line-md:folder" class="size-4" />
+        <span>README</span>
       </a>
       <a
         href={repoUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="underline underline-offset-4 hover:text-indigo-500 dark:hover:text-indigo-400"
+        class="inline-flex items-center gap-1.5 text-neutral-700 transition hover:text-black hover:underline dark:text-neutral-300 dark:hover:text-white"
       >
-        GitHub
+        <Icon name="line-md:github" class="size-4" />
+        <span>GitHub</span>
       </a>
       {project.data.homepage && (
         <a
           href={project.data.homepage}
           target="_blank"
           rel="noopener noreferrer"
-          class="underline underline-offset-4 hover:text-indigo-500 dark:hover:text-indigo-400"
+          class="inline-flex items-center gap-1.5 text-neutral-700 transition hover:text-black hover:underline dark:text-neutral-300 dark:hover:text-white"
         >
-          Website
+          <Icon name="line-md:arrows-diagonal" class="size-4" />
+          <span>Live</span>
         </a>
       )}
     </div>

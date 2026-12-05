@@ -1,12 +1,22 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
 import ProjectCard from '@components/ProjectCard.astro';
-import { formatPageTitle } from '@/data/site';
+import TerminalCard from '@components/TerminalCard.astro';
+import { formatPageTitle, SITE, SOCIALS } from '@/data/site';
 
 const projects = (
   await getCollection('projects', ({ data }) => !data.draft)
 ).sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+const allTags = Array.from(
+  new Set(projects.flatMap((p) => p.data.tags.map((t) => t.toLowerCase()))),
+).sort();
+
+const githubProfile =
+  SOCIALS.find((s) => s.label === 'GitHub')?.href ??
+  'https://github.com/xosupernova';
 ---
 
 <BaseLayout
@@ -14,14 +24,160 @@ const projects = (
   description="Nova Bowley portfolio projects page"
   ogImage="/img/meta/projects.png"
 >
-  <div class="mx-auto max-w-5xl px-6 py-12">
-    <h1 class="mb-6 text-4xl font-extrabold">Projects</h1>
-    <p class="mb-8 opacity-80">A curated selection of my public work.</p>
+  <div class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>
 
-    <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
-      {projects.map((project) => (
-        <ProjectCard project={project} />
-      ))}
-    </ul>
+    <div class="mx-auto max-w-5xl space-y-12 px-6 pt-12 pb-16">
+      <section class="space-y-8">
+        <div class="space-y-3 text-center">
+          <button
+            type="button"
+            data-open-shell
+            title="Open interactive terminal (` or Ctrl+K)"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+          >
+            <span class="size-2 rounded-full bg-emerald-500"></span>
+            <span>nova@n0va.dev:~$ ./nova.sh --projects</span>
+          </button>
+
+          <h1 class="text-4xl font-extrabold tracking-tight md:text-6xl">
+            {SITE.shortAuthor}&apos;s{' '}
+            <span class="text-indigo-600 dark:text-indigo-400">Projects</span>
+          </h1>
+        </div>
+
+        <TerminalCard title="projects.sh — zsh">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="flex items-center gap-2 text-xs opacity-70">
+                <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                <span>ls -la ~/projects</span>
+              </p>
+              <p class="text-sm text-neutral-800 dark:text-neutral-200">
+                A curated selection of my public repositories, infrastructure
+                templates, and web builds.
+              </p>
+            </div>
+
+            <a
+              href={githubProfile}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:border-indigo-500/40 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-indigo-400/40 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:github" class="size-4" />
+              <span>GitHub Profile</span>
+            </a>
+          </div>
+
+          {allTags.length > 0 && (
+            <div class="space-y-2.5 border-t border-black/10 pt-5 dark:border-white/10">
+              <div class="flex items-center justify-between gap-2 text-xs opacity-70">
+                <p class="flex items-center gap-2">
+                  <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                  <span>grep --tag</span>
+                </p>
+                <span data-project-count>
+                  {`${projects.length} / ${projects.length} shown`}
+                </span>
+              </div>
+
+              <div
+                class="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Filter projects by tag"
+              >
+                <button
+                  type="button"
+                  data-tag-filter="all"
+                  aria-pressed="true"
+                  class="cursor-pointer rounded-lg border border-indigo-500/60 bg-indigo-600 px-3 py-1 text-xs font-medium text-white transition focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-indigo-400/60 dark:bg-indigo-500"
+                >
+                  all
+                </button>
+                {allTags.map((tag) => (
+                  <button
+                    type="button"
+                    data-tag-filter={tag}
+                    aria-pressed="false"
+                    class="cursor-pointer rounded-lg border border-black/10 bg-black/[0.03] px-3 py-1 text-xs font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+                  >
+                    {`#${tag}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </TerminalCard>
+      </section>
+
+      <section aria-label="Project list">
+        <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {projects.map((project) => (
+            <ProjectCard project={project} />
+          ))}
+        </ul>
+      </section>
+    </div>
   </div>
 </BaseLayout>
+
+<script>
+  const filterButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'),
+  );
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-project-card]'),
+  );
+  const countEl = document.querySelector<HTMLElement>('[data-project-count]');
+
+  const ACTIVE_CLASSES = [
+    'border-indigo-500/60',
+    'bg-indigo-600',
+    'text-white',
+    'dark:border-indigo-400/60',
+    'dark:bg-indigo-500',
+  ];
+  const INACTIVE_CLASSES = [
+    'border-black/10',
+    'bg-black/[0.03]',
+    'text-neutral-700',
+    'hover:border-indigo-500/40',
+    'hover:text-indigo-600',
+    'dark:border-white/10',
+    'dark:bg-white/[0.04]',
+    'dark:text-neutral-300',
+    'dark:hover:border-indigo-400/40',
+    'dark:hover:text-indigo-300',
+  ];
+
+  const applyFilter = (selectedTag: string) => {
+    let visible = 0;
+    cards.forEach((card) => {
+      const tags = (card.dataset.projectTags ?? '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const match = selectedTag === 'all' || tags.includes(selectedTag);
+      card.classList.toggle('hidden', !match);
+      if (match) visible += 1;
+    });
+
+    if (countEl) {
+      countEl.textContent = `${visible} / ${cards.length} shown`;
+    }
+
+    filterButtons.forEach((btn) => {
+      const isActive = btn.dataset.tagFilter === selectedTag;
+      btn.setAttribute('aria-pressed', String(isActive));
+      for (const cls of ACTIVE_CLASSES) btn.classList.toggle(cls, isActive);
+      for (const cls of INACTIVE_CLASSES) btn.classList.toggle(cls, !isActive);
+    });
+  };
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyFilter(btn.dataset.tagFilter ?? 'all');
+    });
+  });
+</script>

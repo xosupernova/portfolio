@@ -1,22 +1,35 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import TerminalCard from '@components/TerminalCard.astro';
 import { formatPageTitle } from '@/data/site';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects', ({ data }) => !data.draft);
-  return projects.map((project) => ({
+  const projects = (
+    await getCollection('projects', ({ data }) => !data.draft)
+  ).sort((a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf());
+
+  return projects.map((project, index) => ({
     params: { slug: project.id },
-    props: { project },
+    props: {
+      project,
+      otherProjects: projects.filter((_, i) => i !== index),
+    },
   }));
 }
 
-const { project } = Astro.props;
+const { project, otherProjects } = Astro.props;
 const { Content } = await render(project);
 const repoUrl = `https://github.com/${project.data.owner}/${project.data.repo}`;
 const previewSrc =
   project.data.image ??
   `https://opengraph.githubassets.com/1/${project.data.owner}/${project.data.repo}`;
+const publishedLabel = project.data.publishedAt.toLocaleDateString('en-GB', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
 ---
 
 <BaseLayout
@@ -24,63 +37,152 @@ const previewSrc =
   description={project.data.description}
   ogImage="/img/meta/projects.png"
 >
-  <article class="mx-auto max-w-4xl px-6 py-12">
-    <a
-      href="/projects"
-      class="mb-6 inline-flex items-center text-sm opacity-75 transition hover:opacity-100 hover:underline"
-    >
-      &larr; Back to Projects
-    </a>
+  <div class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>
 
-    <header class="mb-8 space-y-4">
-      <h1 class="text-3xl font-extrabold md:text-4xl">{project.data.title}</h1>
-      <p class="text-base opacity-80">{project.data.description}</p>
-
-      {project.data.tags.length > 0 && (
-        <div class="flex flex-wrap gap-2">
-          {project.data.tags.map((tag) => (
-            <span class="rounded bg-black/5 px-2.5 py-0.5 text-xs dark:bg-white/10">
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div class="flex flex-wrap gap-4 pt-1 text-sm">
+    <article class="mx-auto max-w-4xl space-y-10 px-6 pt-12 pb-16">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <a
-          href={repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="underline"
+          href="/projects"
+          class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white/70 px-3 py-1.5 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
         >
-          View on GitHub
+          <span>&larr;</span>
+          <span>cd /projects</span>
         </a>
-        {project.data.homepage && (
-          <a
-            href={project.data.homepage}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="underline"
-          >
-            Visit Website
-          </a>
-        )}
+
+        <button
+          type="button"
+          data-open-shell
+          title="Open interactive terminal (` or Ctrl+K)"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+        >
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>{`nova@n0va.dev:~$ cat ~/projects/${project.id}`}</span>
+        </button>
       </div>
-    </header>
 
-    <div class="mb-8 overflow-hidden rounded-xl border border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5">
-      <img
-        src={previewSrc}
-        alt={project.data.imageAlt ?? `${project.data.title} preview`}
-        width="1280"
-        height="720"
-        class="aspect-video w-full object-cover"
-        decoding="async"
-      />
-    </div>
+      <TerminalCard title={`${project.id} — README.md`}>
+        <header class="space-y-4">
+          <p class="flex items-center gap-2 text-xs opacity-70">
+            <span class="text-emerald-600 dark:text-emerald-400">$</span>
+            <span>cat metadata.json</span>
+          </p>
 
-    <div class="markdown rounded-2xl border border-black/10 bg-white/70 p-6 backdrop-blur md:p-8 dark:border-white/10 dark:bg-black/40">
-      <Content />
-    </div>
-  </article>
+          <div class="space-y-2 font-sans">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-3xl font-extrabold tracking-tight text-black md:text-4xl dark:text-white">
+                {project.data.title}
+              </h1>
+              {project.data.featured && (
+                <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  featured
+                </span>
+              )}
+            </div>
+            <p class="text-sm leading-relaxed text-neutral-700 sm:text-base dark:text-neutral-300">
+              {project.data.description}
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs text-neutral-600 dark:text-neutral-400">
+            <span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400">
+                Repo:
+              </span>{' '}
+              {`${project.data.owner}/${project.data.repo}`}
+            </span>
+            <span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400">
+                Updated:
+              </span>{' '}
+              {publishedLabel}
+            </span>
+          </div>
+
+          {project.data.tags.length > 0 && (
+            <ul class="flex flex-wrap gap-1.5">
+              {project.data.tags.map((tag) => (
+                <li class="rounded-md bg-black/5 px-2.5 py-0.5 text-xs text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
+                  {`#${tag}`}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            >
+              <Icon name="line-md:github" class="size-4" />
+              <span>View on GitHub</span>
+            </a>
+            {project.data.homepage && (
+              <a
+                href={project.data.homepage}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <Icon name="line-md:arrows-diagonal" class="size-4" />
+                <span>Visit Website</span>
+              </a>
+            )}
+          </div>
+        </header>
+
+        <div class="overflow-hidden rounded-xl border border-black/10 bg-black/5 dark:border-white/10 dark:bg-white/5">
+          <img
+            src={previewSrc}
+            alt={project.data.imageAlt ?? `${project.data.title} preview`}
+            width="1280"
+            height="720"
+            class="aspect-video w-full object-cover"
+            decoding="async"
+          />
+        </div>
+
+        <div class="space-y-3 border-t border-black/10 pt-5 dark:border-white/10">
+          <p class="flex items-center gap-2 text-xs opacity-70">
+            <span class="text-emerald-600 dark:text-emerald-400">$</span>
+            <span>cat README.md</span>
+          </p>
+
+          <div class="markdown font-sans text-sm text-neutral-800 sm:text-[15px] dark:text-neutral-200">
+            <Content />
+          </div>
+        </div>
+      </TerminalCard>
+
+      {otherProjects.length > 0 && (
+        <section class="space-y-4">
+          <p class="font-mono text-xs text-indigo-600 dark:text-indigo-400">
+            $ ls ~/projects
+          </p>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {otherProjects.map((other) => (
+              <a
+                href={`/projects/${other.id}`}
+                class="group flex items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white/75 px-5 py-4 backdrop-blur transition hover:border-indigo-500/40 dark:border-white/10 dark:bg-neutral-950/65 dark:hover:border-indigo-400/40"
+              >
+                <div class="min-w-0 space-y-0.5">
+                  <p class="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {`~/projects/${other.id}`}
+                  </p>
+                  <p class="truncate font-semibold transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                    {other.data.title}
+                  </p>
+                </div>
+                <span class="shrink-0 font-mono text-xs opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                  &rarr;
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+  </div>
 </BaseLayout>
