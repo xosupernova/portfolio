@@ -28,10 +28,10 @@ Personal portfolio for **Nova Bowley**, live at **[n0va.dev](https://n0va.dev)**
 .
 ├── .github/workflows/       # CI Tests (Vitest + Playwright) and Lighthouse CI
 ├── public/                  # Static assets, preloaded fonts, and _headers
-├── scripts/                 # Live PageSpeed Insights CLI runner
+├── scripts/                 # Build-time OG image generator & PageSpeed Insights CLI
 ├── src/
 │   ├── components/          # Astro UI components (ShellModal, NowPlaying, ContactForm, ...)
-│   ├── content/             # MDX collections (projects, blog)
+│   ├── content/             # MDX content collection (projects)
 │   ├── data/                # Site config, socials, focus areas, and skill groups
 │   ├── layouts/             # BaseLayout (CSP, theme init, header, footer, shell modal)
 │   ├── lib/                 # Iconify & custom SVG icon loaders
@@ -93,20 +93,21 @@ Personal portfolio for **Nova Bowley**, live at **[n0va.dev](https://n0va.dev)**
 
 ## Commands
 
-| Command                                                         | Action                                                          |
-| :-------------------------------------------------------------- | :-------------------------------------------------------------- |
-| `pnpm run dev`                                                  | Start the local Astro dev server (`http://localhost:4321`)      |
-| `pnpm run build`                                                | Generate Wrangler types, run `astro check`, and build `./dist/` |
-| `pnpm run preview`                                              | Preview the production Cloudflare Workers build locally         |
-| `pnpm run deploy`                                               | Build and deploy to Cloudflare Workers via Wrangler             |
-| `pnpm run check`                                                | Run `wrangler types` and `astro check`                          |
-| `pnpm run lint` / `pnpm run lint:fix`                           | Run ESLint across the repository                                |
-| `pnpm run format` / `pnpm run format:check`                     | Format or verify formatting with Prettier                       |
-| `pnpm run test`                                                 | Run all Vitest unit/API tests and Playwright E2E tests          |
-| `pnpm run test:unit` / `pnpm run test:unit:watch`               | Run Vitest unit & API tests                                     |
-| `pnpm run test:e2e` / `pnpm run test:e2e:ui`                    | Run Playwright E2E tests (filter with `--project=chromium`)     |
-| `pnpm run test:lighthouse` / `pnpm run test:lighthouse:desktop` | Run Lighthouse CI locally (mobile or desktop preset)            |
-| `pnpm run test:pagespeed`                                       | Query live PageSpeed Insights scores for `n0va.dev`             |
+| Command                                                         | Action                                                                      |
+| :-------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| `pnpm run dev`                                                  | Start the local Astro dev server (`http://localhost:4321`)                  |
+| `pnpm run og`                                                   | Generate per-page 1200×630 Open Graph PNGs into `public/img/meta/`          |
+| `pnpm run build`                                                | Generate OG images & Wrangler types, run `astro check`, and build `./dist/` |
+| `pnpm run preview`                                              | Preview the production Cloudflare Workers build locally                     |
+| `pnpm run deploy`                                               | Build and deploy to Cloudflare Workers via Wrangler                         |
+| `pnpm run check`                                                | Run `wrangler types` and `astro check`                                      |
+| `pnpm run lint` / `pnpm run lint:fix`                           | Run ESLint across the repository                                            |
+| `pnpm run format` / `pnpm run format:check`                     | Format or verify formatting with Prettier                                   |
+| `pnpm run test`                                                 | Run all Vitest unit/API tests and Playwright E2E tests                      |
+| `pnpm run test:unit` / `pnpm run test:unit:watch`               | Run Vitest unit & API tests                                                 |
+| `pnpm run test:e2e` / `pnpm run test:e2e:ui`                    | Run Playwright E2E tests (filter with `--project=chromium`)                 |
+| `pnpm run test:lighthouse` / `pnpm run test:lighthouse:desktop` | Run Lighthouse CI locally (mobile or desktop preset)                        |
+| `pnpm run test:pagespeed`                                       | Query live PageSpeed Insights scores for `n0va.dev`                         |
 
 > First-time Playwright setup: install browser binaries once with `pnpm exec playwright install chromium firefox webkit`.
 

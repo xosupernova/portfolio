@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "wrangler types && astro check && astro build",
+    "og": "node scripts/generate-og.mjs",
+    "build": "pnpm run og && wrangler types && astro check && astro build",
     "preview": "astro preview",
     "deploy": "pnpm run build && wrangler deploy",
     "check": "wrangler types && astro check",
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@eslint/js": "^10.0.1",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@iconify-json/devicon": "^1.2.87",
     "@iconify-json/line-md": "^1.2.16",
     "@iconify/utils": "^3.1.7",
@@ -48,6 +50,7 @@
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "satori": "^0.64.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2",

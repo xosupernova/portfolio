@@ -35,7 +35,8 @@ const publishedLabel = project.data.publishedAt.toLocaleDateString('en-GB', {
 <BaseLayout
   title={formatPageTitle(project.data.title)}
   description={project.data.description}
-  ogImage="/img/meta/projects.png"
+  ogImage={`/img/meta/projects/${project.id}.png`}
+  ogImageAlt={`${project.data.title} — Nova Bowley`}
 >
   <div class="relative overflow-hidden">
     <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>

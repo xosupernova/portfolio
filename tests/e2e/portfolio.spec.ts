@@ -2,14 +2,31 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Portfolio core pages', () => {
   for (const route of [
-    { path: '/', heading: /Nova's (Portfolio|Work)/i },
-    { path: '/about', heading: /About Nova/i },
-    { path: '/projects', heading: /Nova's Projects/i },
-    { path: '/projects/portfolio', heading: /Portfolio \(This Site\)/i },
-    { path: '/contact', heading: /Get in Touch/i },
+    {
+      path: '/',
+      heading: /Nova's (Portfolio|Work)/i,
+      ogImage: '/img/meta/index.png',
+    },
+    { path: '/about', heading: /About Nova/i, ogImage: '/img/meta/about.png' },
+    {
+      path: '/projects',
+      heading: /Nova's Projects/i,
+      ogImage: '/img/meta/projects.png',
+    },
+    {
+      path: '/projects/portfolio',
+      heading: /Portfolio \(This Site\)/i,
+      ogImage: '/img/meta/projects/portfolio.png',
+    },
+    {
+      path: '/contact',
+      heading: /Get in Touch/i,
+      ogImage: '/img/meta/contact.png',
+    },
   ]) {
     test(`renders ${route.path} with zero uncaught page errors`, async ({
       page,
+      request,
     }) => {
       const pageErrors: string[] = [];
       page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -23,6 +40,15 @@ test.describe('Portfolio core pages', () => {
       const response = await page.goto(route.path);
       expect(response?.status()).toBe(200);
       await expect(page.locator('main h1')).toContainText(route.heading);
+
+      const ogMeta = await page
+        .locator('meta[property="og:image"]')
+        .getAttribute('content');
+      expect(ogMeta).toContain(route.ogImage);
+      const ogRes = await request.get(route.ogImage);
+      expect(ogRes.status()).toBe(200);
+      expect(ogRes.headers()['content-type']).toContain('image/png');
+
       expect(pageErrors).toEqual([]);
     });
   }
