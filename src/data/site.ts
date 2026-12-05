@@ -82,12 +82,28 @@ export const SSH_KEYS: SshKeyInfo[] = [
       'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG80rUHxZ3DganZszjTMsKMQ0ZWk6vzeeU4fGoCRcRcn',
   },
   {
-    label: 'Main-SSH',
+    label: 'Astral-Signing (Git Commit & Tag Signing)',
+    usage: 'Git Signing',
+    type: 'ssh-ed25519',
+    fingerprint: 'SHA256:d2TYxUdJivqfLrnwmNYZDxVPpPnPj9VJAoHpKlUhAeQ',
+    publicKey:
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFT8zabSMBGfnmWiYa1l26qlTOAAhQh8eVhAL3oFIo6q',
+  },
+  {
+    label: 'Personal-SSH',
     usage: 'Authentication',
     type: 'ssh-ed25519',
     fingerprint: 'SHA256:QTs4oye/m56gSdRyLIwG/nWb1RMxHqv6xLgzgkjNwac',
     publicKey:
-      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDuy03bnVIpMQ9uz4ttHsivVpusvaguh+gUZoD36kT2n Main-SSH',
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDuy03bnVIpMQ9uz4ttHsivVpusvaguh+gUZoD36kT2n Personal-SSH',
+  },
+  {
+    label: 'Astral-SSH',
+    usage: 'Authentication',
+    type: 'ssh-ed25519',
+    fingerprint: 'SHA256:UpLEJlWpcVEDyz5nc6uYtnR7BZEcpbXLAXzkeQup9Ug',
+    publicKey:
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBuKvexOv4jQKVSno4dcSti5psKU9lOSyXmpLLjs5Kre Astral-SSH',
   },
 ];
 
