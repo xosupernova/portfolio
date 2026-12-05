@@ -19,6 +19,11 @@ test.describe('Portfolio core pages', () => {
       ogImage: '/img/meta/projects/portfolio.png',
     },
     {
+      path: '/projects/dotfiles',
+      heading: /Dotfiles/i,
+      ogImage: '/img/meta/projects/dotfiles.png',
+    },
+    {
       path: '/keys',
       heading: /Public Keys/i,
       ogImage: '/img/meta/keys.png',
@@ -122,18 +127,18 @@ test.describe('Projects page filtering', () => {
     await page.goto('/projects');
 
     const countEl = page.locator('[data-project-count]');
-    await expect(countEl).toHaveText('2 / 2 shown');
+    await expect(countEl).toHaveText('3 / 3 shown');
 
     await page.locator('[data-tag-filter="astro"]').click();
-    await expect(countEl).toHaveText('1 / 2 shown');
+    await expect(countEl).toHaveText('1 / 3 shown');
     await expect(page.locator('[data-project-card]:not(.hidden)')).toHaveCount(
       1,
     );
 
     await page.locator('[data-tag-filter="all"]').click();
-    await expect(countEl).toHaveText('2 / 2 shown');
+    await expect(countEl).toHaveText('3 / 3 shown');
     await expect(page.locator('[data-project-card]:not(.hidden)')).toHaveCount(
-      2,
+      3,
     );
   });
 });

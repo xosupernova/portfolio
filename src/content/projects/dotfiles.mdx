@@ -1,0 +1,27 @@
+---
+title: Dotfiles
+description: Modular, distro-agnostic Zsh, Starship, and Fastfetch configuration with smart tool fallbacks and ShellCheck CI.
+owner: xosupernova
+repo: dotfiles
+tags:
+  - zsh
+  - linux
+  - shell
+  - starship
+  - fastfetch
+publishedAt: 2026-08-06
+featured: true
+draft: false
+---
+
+## Overview
+
+A modular, distro-agnostic `.dotfiles` setup built around **Zsh**, **Starship**, and **Fastfetch** for fast, consistent terminal environments across Linux distributions and multi-machine workflows.
+
+## Highlights
+
+- **Cross-distro package aliases:** Single `update` and `paclean` commands auto-detect `pacman`, `dnf`, `apt`, `zypper`, `apk`, or `brew`
+- **Self-documenting aliases (`help` / `aliashelp`):** Parses active shell aliases and inline comments into a colorized quick-reference viewer
+- **Smart binary fallbacks:** Gracefully resolves modern CLI tools with standard fallbacks (`eza` → `exa` → `ls`, `btop` → `htop` → `top`, `batcat` → `bat` → `cat`)
+- **Fastfetch presets & music wrappers:** Dedicated Kitty and Konsole presets paired with Last.fm and Spotify metadata scripts
+- **Automated setup & CI:** Cross-distro `install.sh` deployment script with GitHub Actions ShellCheck validation
