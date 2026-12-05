@@ -1,0 +1,30 @@
+name: Content, typo, or broken link
+description: Report a typo, broken link, or outdated project/profile info
+title: 'content: '
+labels:
+  - documentation
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page URL or file path
+      description: Where did you spot the issue?
+      placeholder: https://n0va.dev/about
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What needs fixing?
+      description: Describe the typo, broken link, or outdated information.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested replacement
+      description: Optional corrected text or updated URL.
+    validations:
+      required: false

@@ -1,0 +1,81 @@
+name: Bug report
+description: Report a broken page, UI glitch, terminal issue, or API error on n0va.dev
+title: 'bug: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        **Security issue?** Please do **not** open a public issue — use [Private Vulnerability Reporting](https://github.com/xosupernova/portfolio/security/advisories/new) instead (see `SECURITY.md`).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: Which part of the site or repository is affected?
+      options:
+        - Home (/)
+        - About (/about)
+        - Projects (/projects)
+        - Contact (/contact)
+        - Interactive Terminal (ShellModal)
+        - Now Playing (Spotify widget)
+        - API / Cloudflare Workers (/api/*)
+        - Build / CI / Tests
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: Tell us what went wrong...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser & device
+      options:
+        - Chrome / Edge / Brave (Desktop)
+        - Firefox (Desktop)
+        - Safari (Desktop)
+        - Mobile Chrome (Android)
+        - Mobile Safari (iOS)
+        - N/A (Build / CLI / CI)
+        - Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors, screenshots, or extra context
+      description: Paste any relevant console/CSP errors or attach screenshots below.
+    validations:
+      required: false

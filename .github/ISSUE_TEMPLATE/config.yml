@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/xosupernova/portfolio/security/advisories/new
+    about: Please report security issues privately instead of opening a public issue.
+  - name: General inquiry / Get in touch
+    url: https://n0va.dev/contact
+    about: Looking to say hi or discuss a project? Use the contact page on n0va.dev.

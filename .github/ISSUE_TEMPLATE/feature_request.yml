@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest an improvement, new terminal command, or site enhancement
+title: 'feat: '
+labels:
+  - enhancement
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - UI / UX
+        - Interactive Terminal
+        - Performance / Accessibility
+        - Content / Projects
+        - Testing / CI
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the feature or improvement you'd like to see.
+      placeholder: Add a new command or improvement...
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is this useful?
+      description: What problem does it solve or how does it improve the site?
+    validations:
+      required: false
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Suggested approach / references
+      description: Optional ideas, mockups, or links.
+    validations:
+      required: false
