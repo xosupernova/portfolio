@@ -43,6 +43,7 @@ export interface PgpKeyInfo {
   ascPath: string;
   wkdHash: string;
   wkdPath: string;
+  daneRecord: string;
   keyserverUrl: string;
   githubGpgUrl: string;
 }
@@ -59,6 +60,8 @@ export const PGP_KEY: PgpKeyInfo = {
   ascPath: '/pgp.asc',
   wkdHash: 'ekopgbwp93hwmwrror97c5is17nornyi',
   wkdPath: '/.well-known/openpgpkey/hu/ekopgbwp93hwmwrror97c5is17nornyi',
+  daneRecord:
+    'a898df22bfc74a1ae298c73211ab3b319e5b8da7543d6cd002a8dc4f._openpgpkey.n0va.dev',
   keyserverUrl:
     'https://keys.openpgp.org/vks/v1/by-fingerprint/3216DC4871560B2ECAA111F76AAB3566B01C8DB3',
   githubGpgUrl: 'https://github.com/xosupernova.gpg',

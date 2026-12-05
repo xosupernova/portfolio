@@ -16,6 +16,7 @@ const pgpArmored = PGP_ARMORED_KEY;
 const siteOrigin = SITE.url.replace(/\/+$/, '');
 const curlImportCmd = `curl -sSL ${siteOrigin}${PGP_KEY.ascPath} | gpg --import`;
 const wkdLocateCmd = `gpg --auto-key-locate clear,wkd -v --locate-external-key ${PGP_KEY.email}`;
+const daneLocateCmd = `gpg --auto-key-locate clear,dane -v --locate-external-key ${PGP_KEY.email}`;
 const sshCurlCmd = `curl -sSL ${siteOrigin}${SSH_KEYS_META.path}`;
 const gitVerifyCmd = `curl -sSL ${siteOrigin}${SSH_KEYS_META.allowedSignersPath} -o ~/.ssh/n0va_allowed_signers && git -c gpg.ssh.allowedSignersFile=~/.ssh/n0va_allowed_signers log --show-signature -n 1`;
 
@@ -30,6 +31,7 @@ const pgpSpecs: { label: string; value: string }[] = [
 const wellKnownEndpoints: {
   label: string;
   path: string;
+  displayValue?: string;
   description: string;
   external?: boolean;
 }[] = [
@@ -43,6 +45,13 @@ const wellKnownEndpoints: {
     label: 'OpenPGP WKD (Direct)',
     path: PGP_KEY.wkdPath,
     description: `Web Key Directory binary key for ${PGP_KEY.email} (z-base-32 hash: ${PGP_KEY.wkdHash}).`,
+  },
+  {
+    label: 'OpenPGP DANE (DNSSEC)',
+    path: `https://dns.google/query?name=${PGP_KEY.daneRecord}&type=OPENPGPKEY`,
+    displayValue: PGP_KEY.daneRecord,
+    description: `RFC 7929 OPENPGPKEY DNS record on Cloudflare DNS (DNSSEC-signed) for ${PGP_KEY.email}.`,
+    external: true,
   },
   {
     label: 'SSH Authorized Keys',
@@ -165,6 +174,19 @@ const wellKnownEndpoints: {
                 <button
                   type="button"
                   data-copy-text={wkdLocateCmd}
+                  class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+                >
+                  Copy
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/3 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/4">
+                <code class="min-w-0 overflow-x-auto whitespace-nowrap text-neutral-800 dark:text-neutral-200">
+                  {daneLocateCmd}
+                </code>
+                <button
+                  type="button"
+                  data-copy-text={daneLocateCmd}
                   class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
                 >
                   Copy
@@ -348,6 +370,8 @@ const wellKnownEndpoints: {
                 <div class="space-y-1">
                   <a
                     href={ep.path}
+                    target={ep.external ? '_blank' : undefined}
+                    rel={ep.external ? 'noopener noreferrer' : undefined}
                     class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
                   >
                     <span>{ep.label}</span>
@@ -358,7 +382,7 @@ const wellKnownEndpoints: {
                   </p>
                 </div>
                 <code class="truncate text-[11px] text-neutral-500 dark:text-neutral-400">
-                  {ep.path}
+                  {ep.displayValue ?? ep.path}
                 </code>
               </li>
             ))}

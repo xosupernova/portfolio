@@ -453,8 +453,8 @@ async function main() {
       heading: 'Public',
       accent: 'Keys',
       description:
-        'OpenPGP public key (3216 DC48 ... B01C 8DB3), WKD auto-discovery, SSH keys, and RFC 9116 security.txt.',
-      tags: ['openpgp', 'wkd', 'ssh', 'security.txt'],
+        'OpenPGP public key (3216 DC48 ... B01C 8DB3), WKD & DANE auto-discovery, SSH keys, and RFC 9116 security.txt.',
+      tags: ['openpgp', 'wkd', 'dane', 'ssh', 'security.txt'],
       routePath: '/keys',
     },
     {
