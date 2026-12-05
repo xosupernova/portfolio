@@ -10,6 +10,8 @@ export default [
       '.astro/**',
       '.wrangler/**',
       '.lighthouseci/**',
+      'playwright-report/**',
+      'test-results/**',
       'node_modules/**',
       'worker-configuration.d.ts',
     ],

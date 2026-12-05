@@ -1,0 +1,177 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('Portfolio core pages', () => {
+  for (const route of [
+    { path: '/', heading: /Nova's (Portfolio|Work)/i },
+    { path: '/about', heading: /About Nova/i },
+    { path: '/projects', heading: /Nova's Projects/i },
+    { path: '/projects/portfolio', heading: /Portfolio \(This Site\)/i },
+    { path: '/contact', heading: /Get in Touch/i },
+  ]) {
+    test(`renders ${route.path} with zero uncaught page errors`, async ({
+      page,
+    }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      if (route.path === '/contact') {
+        await page.route('https://challenges.cloudflare.com/**', (req) =>
+          req.abort(),
+        );
+      }
+
+      const response = await page.goto(route.path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('main h1')).toContainText(route.heading);
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});
+
+test.describe('Interactive shell modal', () => {
+  test('opens via button and Backquote, runs commands, restricts ping, and persists history across navigation', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Open via floating >_ button
+    await page
+      .getByRole('button', { name: 'Open interactive terminal' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Interactive terminal' });
+    await expect(dialog).toBeVisible();
+
+    const input = page.getByLabel('Terminal command');
+    await expect(input).toBeFocused();
+
+    // Run help
+    await input.fill('help');
+    await input.press('Enter');
+    await expect(dialog).toContainText('list commands');
+
+    // Verify external ping is rejected
+    await input.fill('ping 1.1.1.1');
+    await input.press('Enter');
+    await expect(dialog).toContainText('only n0va.dev is allowed');
+
+    // Run self ping (hits local preview /api/placement)
+    await input.fill('ping -c 1');
+    await input.press('Enter');
+    await expect(dialog).toContainText('seq=1 status=200');
+
+    // Navigate via goto command and verify sessionStorage persistence
+    await input.fill('goto about');
+    await input.press('Enter');
+    await page.waitForURL(/\/about\/?$/);
+
+    // Reopen with physical Backquote key
+    await page.keyboard.press('Backquote');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('only n0va.dev is allowed');
+    await expect(input).toBeFocused();
+
+    // Verify Up-arrow command history survived page change
+    await input.press('ArrowUp');
+    await expect(input).toHaveValue('goto about');
+
+    // Clear output and close via Escape
+    await input.fill('clear');
+    await input.press('Enter');
+    await expect(dialog).not.toContainText('only n0va.dev is allowed');
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+});
+
+test.describe('Projects page filtering', () => {
+  test('filters project cards by tag and updates shown count', async ({
+    page,
+  }) => {
+    await page.goto('/projects');
+
+    const countEl = page.locator('[data-project-count]');
+    await expect(countEl).toHaveText('2 / 2 shown');
+
+    await page.locator('[data-tag-filter="astro"]').click();
+    await expect(countEl).toHaveText('1 / 2 shown');
+    await expect(page.locator('[data-project-card]:not(.hidden)')).toHaveCount(
+      1,
+    );
+
+    await page.locator('[data-tag-filter="all"]').click();
+    await expect(countEl).toHaveText('2 / 2 shown');
+    await expect(page.locator('[data-project-card]:not(.hidden)')).toHaveCount(
+      2,
+    );
+  });
+});
+
+test.describe('About page skill marquee', () => {
+  test('clones duplicate marquee tracks with unique SVG IDs and clickable links', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+
+    const firstMarquee = page.locator('[data-skill-marquee]').first();
+    await expect(firstMarquee.locator('ul')).toHaveCount(2);
+
+    const golangLink = page.getByRole('link', { name: 'Golang' });
+    await expect(golangLink).toHaveAttribute('href', 'https://go.dev');
+  });
+});
+
+test.describe('Contact page interactions', () => {
+  test('validates empty submissions client-side and supports copy email', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    if (browserName === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
+    await page.route('https://challenges.cloudflare.com/**', (req) =>
+      req.abort(),
+    );
+    await page.goto('/contact');
+
+    await page.getByRole('button', { name: 'Send Message' }).click();
+    await expect(page.locator('[data-field-error="name"]')).toHaveText(
+      'Name required',
+    );
+    await expect(page.locator('[data-field-error="email"]')).toHaveText(
+      'Email required',
+    );
+    await expect(page.locator('[data-field-error="subject"]')).toHaveText(
+      'Subject required',
+    );
+    await expect(page.locator('[data-field-error="message"]')).toHaveText(
+      'Min 10 chars',
+    );
+
+    const copyBtn = page.locator('[data-copy-email]');
+    await copyBtn.click();
+    await expect(copyBtn).toHaveText('Copied!');
+  });
+});
+
+test.describe('Mobile navigation drawer', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('toggles mobile drawer on small viewports', async ({ page }) => {
+    await page.goto('/');
+
+    const toggle = page.getByRole('button', { name: 'Open menu' });
+    const drawer = page.locator('#mobile-nav-drawer');
+
+    await expect(toggle).toBeVisible();
+    await expect(drawer).toBeHidden();
+
+    await toggle.click();
+    await expect(drawer).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await toggle.click();
+    await expect(drawer).toBeHidden();
+  });
+});

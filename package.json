@@ -16,6 +16,11 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test": "pnpm run test:unit && pnpm run test:e2e",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "test:lighthouse": "pnpm dlx @lhci/cli@0.15.1 autorun",
     "test:lighthouse:desktop": "pnpm dlx @lhci/cli@0.15.1 autorun --collect.settings.preset=desktop",
     "test:pagespeed": "node scripts/pagespeed.mjs",
@@ -36,6 +41,7 @@
     "@iconify-json/devicon": "^1.2.87",
     "@iconify-json/line-md": "^1.2.16",
     "@iconify/utils": "^3.1.7",
+    "@playwright/test": "^1.65.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-astro": "^3.2.3",
@@ -44,6 +50,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.170.0"
   }
 }
