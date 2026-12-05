@@ -18,7 +18,7 @@ const THRESHOLDS = {
 
 const args = process.argv.slice(2);
 let origin = DEFAULT_ORIGIN;
-let strategy = 'mobile';
+let strategies = ['mobile', 'desktop'];
 const customPaths = [];
 
 for (const arg of args) {
@@ -26,7 +26,8 @@ for (const arg of args) {
     origin = arg.slice('--url='.length).replace(/\/+$/, '');
   } else if (arg.startsWith('--strategy=')) {
     const val = arg.slice('--strategy='.length).toLowerCase();
-    if (val === 'mobile' || val === 'desktop') strategy = val;
+    if (val === 'mobile' || val === 'desktop') strategies = [val];
+    else if (val === 'all') strategies = ['mobile', 'desktop'];
   } else if (arg.startsWith('/')) {
     customPaths.push(arg);
   }
@@ -35,7 +36,7 @@ for (const arg of args) {
 const paths = customPaths.length > 0 ? customPaths : DEFAULT_PATHS;
 const apiKey = process.env.PAGESPEED_API_KEY?.trim() || '';
 
-async function auditPage(url) {
+async function auditPage(url, strategy) {
   const endpoint = new URL(
     'https://www.googleapis.com/pagespeedonline/v5/runPagespeed',
   );
@@ -102,49 +103,52 @@ async function auditPage(url) {
 }
 
 let failed = false;
-console.log(
-  `Running PageSpeed Insights (${strategy}) against ${origin} (${paths.length} page${paths.length === 1 ? '' : 's'})...\n`,
-);
 
-for (const path of paths) {
-  const fullUrl = `${origin}${path}`;
-  try {
-    const result = await auditPage(fullUrl);
-    const { scores } = result;
-    const breaches = Object.entries(THRESHOLDS).filter(
-      ([key, min]) => scores[key] < min,
-    );
-    const status = breaches.length === 0 ? 'PASS' : 'FAIL';
-    if (breaches.length > 0) failed = true;
+for (const strategy of strategies) {
+  console.log(
+    `\nRunning PageSpeed Insights (${strategy}) against ${origin} (${paths.length} page${paths.length === 1 ? '' : 's'})...\n`,
+  );
 
-    console.log(
-      `[${status}] ${result.url}\n` +
-        `       Perf: ${scores.performance} | A11y: ${scores.accessibility} | BP: ${scores['best-practices']} | SEO: ${scores.seo}\n` +
-        `       FCP: ${result.fcp} | LCP: ${result.lcp} | TBT: ${result.tbt} | CLS: ${result.cls}`,
-    );
-    if (breaches.length > 0) {
+  for (const path of paths) {
+    const fullUrl = `${origin}${path}`;
+    try {
+      const result = await auditPage(fullUrl, strategy);
+      const { scores } = result;
+      const breaches = Object.entries(THRESHOLDS).filter(
+        ([key, min]) => scores[key] < min,
+      );
+      const status = breaches.length === 0 ? 'PASS' : 'FAIL';
+      if (breaches.length > 0) failed = true;
+
       console.log(
-        `       Below threshold: ${breaches.map(([k, min]) => `${k} (${scores[k]} < ${min})`).join(', ')}`,
+        `[${status}] (${strategy}) ${result.url}\n` +
+          `       Perf: ${scores.performance} | A11y: ${scores.accessibility} | BP: ${scores['best-practices']} | SEO: ${scores.seo}\n` +
+          `       FCP: ${result.fcp} | LCP: ${result.lcp} | TBT: ${result.tbt} | CLS: ${result.cls}`,
+      );
+      if (breaches.length > 0) {
+        console.log(
+          `       Below threshold: ${breaches.map(([k, min]) => `${k} (${scores[k]} < ${min})`).join(', ')}`,
+        );
+      }
+      for (const fa of result.failedAudits) {
+        const extra = fa.displayValue ? ` (${fa.displayValue})` : '';
+        console.log(`       - [${fa.category}] ${fa.id}: ${fa.title}${extra}`);
+        for (const item of fa.items) {
+          const snippet =
+            item.text ??
+            item.href ??
+            item.url ??
+            item.node?.snippet ??
+            JSON.stringify(item);
+          console.log(`           • ${snippet}`);
+        }
+      }
+    } catch (err) {
+      failed = true;
+      console.error(
+        `[ERROR] (${strategy}) ${fullUrl}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
-    for (const fa of result.failedAudits) {
-      const extra = fa.displayValue ? ` (${fa.displayValue})` : '';
-      console.log(`       - [${fa.category}] ${fa.id}: ${fa.title}${extra}`);
-      for (const item of fa.items) {
-        const snippet =
-          item.text ??
-          item.href ??
-          item.url ??
-          item.node?.snippet ??
-          JSON.stringify(item);
-        console.log(`           • ${snippet}`);
-      }
-    }
-  } catch (err) {
-    failed = true;
-    console.error(
-      `[ERROR] ${fullUrl}: ${err instanceof Error ? err.message : String(err)}`,
-    );
   }
 }
 

@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   lighthouse:
-    name: Build, Check & Lighthouse (Mobile)
+    name: Build, Check & Lighthouse (Mobile + Desktop)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -56,11 +56,15 @@ jobs:
           pnpm exec tsc --noEmit
           pnpm run lint
 
-      - name: Run Lighthouse CI (local preview)
+      - name: Run Lighthouse CI — Mobile (local preview)
         if: ${{ inputs.live_url == '' }}
         run: pnpm run test:lighthouse
 
-      - name: Run Lighthouse CI (live origin)
+      - name: Run Lighthouse CI — Desktop (local preview)
+        if: ${{ inputs.live_url == '' }}
+        run: pnpm run test:lighthouse:desktop
+
+      - name: Run Lighthouse CI — Mobile (live origin)
         if: ${{ inputs.live_url != '' }}
         env:
           LIVE_URL: ${{ inputs.live_url }}
@@ -68,6 +72,20 @@ jobs:
           BASE="${LIVE_URL%/}"
           pnpm dlx @lhci/cli@0.15.1 autorun \
             --collect.startServerCommand="" \
+            --collect.url="$BASE/" \
+            --collect.url="$BASE/about/" \
+            --collect.url="$BASE/projects/" \
+            --collect.url="$BASE/contact/"
+
+      - name: Run Lighthouse CI — Desktop (live origin)
+        if: ${{ inputs.live_url != '' }}
+        env:
+          LIVE_URL: ${{ inputs.live_url }}
+        run: |
+          BASE="${LIVE_URL%/}"
+          pnpm dlx @lhci/cli@0.15.1 autorun \
+            --collect.startServerCommand="" \
+            --collect.settings.preset=desktop \
             --collect.url="$BASE/" \
             --collect.url="$BASE/about/" \
             --collect.url="$BASE/projects/" \
