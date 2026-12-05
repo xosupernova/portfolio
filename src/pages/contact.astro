@@ -10,14 +10,30 @@ import { formatPageTitle, SITE, SOCIALS } from '@/data/site';
   description="Nova Bowley portfolio contact page"
   ogImage="/img/meta/contact.png"
 >
-  <div class="relative mx-auto min-h-[60vh] w-full max-w-7xl px-6 py-20">
-    <h1 class="mb-14 text-center text-4xl font-extrabold tracking-tight md:text-5xl">
-      Get in <span class="text-indigo-500 dark:text-indigo-400">Touch</span>
-    </h1>
+  <div class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>
 
-    <div class="grid grid-cols-1 gap-14 lg:grid-cols-3">
-      <SocialsCard socials={SOCIALS} />
-      <ContactForm turnstileSiteKey={SITE.turnstileSiteKey} />
+    <div class="mx-auto max-w-5xl space-y-12 px-6 pt-12 pb-16">
+      <div class="space-y-3 text-center">
+        <button
+          type="button"
+          data-open-shell
+          title="Open interactive terminal (` or Ctrl+K)"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+        >
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>nova@n0va.dev:~$ ./contact.sh</span>
+        </button>
+
+        <h1 class="text-4xl font-extrabold tracking-tight md:text-6xl">
+          Get in <span class="text-indigo-600 dark:text-indigo-400">Touch</span>
+        </h1>
+      </div>
+
+      <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <SocialsCard socials={SOCIALS} />
+        <ContactForm turnstileSiteKey={SITE.turnstileSiteKey} />
+      </div>
     </div>
   </div>
 </BaseLayout>

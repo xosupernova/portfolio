@@ -1,5 +1,6 @@
 ---
 import Icon from '@components/Icon.astro';
+import TerminalCard from '@components/TerminalCard.astro';
 import type { SocialLink } from '@/data/site';
 
 interface Props {
@@ -7,46 +8,127 @@ interface Props {
 }
 
 const { socials } = Astro.props;
+const emailLink = socials.find((s) => s.href.startsWith('mailto:'));
+const emailAddress = emailLink ? emailLink.href.replace(/^mailto:/, '') : null;
 ---
 
-<aside class="self-start space-y-8 lg:sticky lg:top-28 lg:col-span-1">
-  <div class="rounded-2xl border border-black/5 bg-neutral-50/70 p-6 shadow-sm backdrop-blur dark:border-white/10 dark:bg-neutral-900/60">
-    <h2 class="mb-2 flex items-center gap-2 text-xl font-semibold">
-      <Icon name="line-md:link" class="text-indigo-500" />
-      <span>Socials</span>
-    </h2>
-    <p class="text-sm leading-relaxed opacity-80">
-      Reach out on any platform or drop a message via the form.
-    </p>
+<aside class="self-start lg:sticky lg:top-24 lg:col-span-5">
+  <TerminalCard title="socials.sh — zsh">
+    <div class="space-y-2">
+      <p class="flex items-center gap-2 text-xs opacity-70">
+        <span class="text-emerald-600 dark:text-emerald-400">$</span>
+        <span>ls ~/socials</span>
+      </p>
+      <p class="font-sans text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+        Reach out on any platform below or drop a message using the form.
+      </p>
+    </div>
 
-    <ul class="mt-6 flex flex-col gap-3">
-      {socials.map((social) => (
-        <li>
+    {emailAddress && (
+      <div class="flex items-center justify-between gap-2 rounded-xl border border-black/10 bg-black/[0.03] px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/[0.04]">
+        <div class="min-w-0">
+          <span class="block text-[10px] tracking-wider text-neutral-500 uppercase dark:text-neutral-400">
+            Direct email
+          </span>
           <a
-            href={social.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="group relative flex items-center gap-4 overflow-hidden rounded-xl border border-black/5 bg-linear-to-br from-neutral-200/40 via-neutral-300/10 to-neutral-50/50 px-4 py-3 transition-colors hover:border-transparent focus-visible:ring-2 focus-visible:ring-indigo-500/50 focus-visible:outline-none dark:border-white/10 dark:from-neutral-800/40 dark:via-neutral-800/20 dark:to-neutral-900/40"
+            href={`mailto:${emailAddress}`}
+            class="truncate font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
           >
-            <span
-              class:list={[
-                'absolute inset-0 -z-10 bg-linear-to-r opacity-0 transition-opacity group-hover:opacity-100',
-                social.accent,
-              ]}
-            />
-            <Icon
-              name={social.icon}
-              strokeWidth={social.strokeWidth}
-              class="text-2xl drop-shadow-sm"
-            />
-            <span class="font-medium tracking-wide">{social.label}</span>
-            <Icon
-              name="line-md:arrows-diagonal"
-              class="ml-auto opacity-0 transition group-hover:opacity-80"
-            />
+            {emailAddress}
           </a>
-        </li>
-      ))}
+        </div>
+        <button
+          type="button"
+          data-copy-email={emailAddress}
+          class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+        >
+          Copy
+        </button>
+      </div>
+    )}
+
+    <ul class="flex flex-col gap-2">
+      {socials.map((social) => {
+        const isMail = social.href.startsWith('mailto:');
+        return (
+          <li>
+            <a
+              href={social.href}
+              target={isMail ? undefined : '_blank'}
+              rel={isMail ? undefined : 'noopener noreferrer'}
+              class="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-black/10 bg-black/[0.02] px-3.5 py-2.5 text-xs transition hover:border-indigo-500/40 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-indigo-400/40"
+            >
+              <span
+                class:list={[
+                  'pointer-events-none absolute inset-0 -z-10 bg-linear-to-r opacity-0 transition-opacity group-hover:opacity-100',
+                  social.accent,
+                ]}
+              />
+              <Icon
+                name={social.icon}
+                strokeWidth={social.strokeWidth}
+                class="size-5"
+              />
+              <span class="font-medium tracking-wide text-neutral-800 dark:text-neutral-200">
+                {social.label}
+              </span>
+              <Icon
+                name="line-md:arrows-diagonal"
+                class="ml-auto size-4 opacity-0 transition group-hover:opacity-80"
+              />
+            </a>
+          </li>
+        );
+      })}
     </ul>
-  </div>
+  </TerminalCard>
 </aside>
+
+<script>
+  const copyBtn =
+    document.querySelector<HTMLButtonElement>('[data-copy-email]');
+  if (copyBtn) {
+    let resetTimer: number | null = null;
+    copyBtn.addEventListener('click', () => {
+      const email = copyBtn.dataset.copyEmail;
+      if (!email) return;
+      navigator.clipboard
+        ?.writeText(email)
+        .then(() => {
+          copyBtn.textContent = 'Copied!';
+          if (resetTimer !== null) window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            resetTimer = null;
+          }, 1800);
+        })
+        .catch(() => {
+          // Ignore clipboard permission errors
+        });
+    });
+  }
+</script>
+
+<script>
+  const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy-email]');
+  if (copyBtn) {
+    let resetTimer: number | null = null;
+    copyBtn.addEventListener('click', () => {
+      const email = copyBtn.dataset.copyEmail;
+      if (!email) return;
+      navigator.clipboard
+        ?.writeText(email)
+        .then(() => {
+          copyBtn.textContent = 'Copied!';
+          if (resetTimer !== null) window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            resetTimer = null;
+          }, 1800);
+        })
+        .catch(() => {
+          // Ignore clipboard permission errors
+        });
+    });
+  }
+</script>
