@@ -38,7 +38,7 @@ const BASE_ENV: Record<string, unknown> = {
   SOCIALS_GITHUB: 'https://github.com/xosupernova',
   SOCIALS_DISCORD: 'https://discord.com/users/895595833540636682',
   SOCIALS_FLUXER: 'https://web.fluxer.app/users/1558839897484177408',
-  SOCIALS_EMAIL: 'mailto:me@n0va.dev',
+  SOCIALS_EMAIL: 'mailto:im@n0va.dev',
   SOCIALS_X: 'https://x.com/xosupernova',
   SOCIALS_INSTAGRAM: 'https://instagram.com/xo_supernova',
   SOCIALS_LINKEDIN: 'https://linkedin.com/in/xosupernova',

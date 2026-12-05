@@ -50,6 +50,7 @@ describe('Public keys & well-known assets', () => {
       resolve(rootDir, 'public/.well-known/security.txt'),
       'utf8',
     );
+    expect(secTxt).toContain(`Contact: mailto:${PGP_KEY.email}`);
     expect(secTxt).toContain('Encryption: https://n0va.dev/pgp.asc');
     expect(secTxt).toContain(
       'Canonical: https://n0va.dev/.well-known/security.txt',

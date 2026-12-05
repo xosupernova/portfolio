@@ -1,4 +1,4 @@
-Contact: mailto:me@n0va.dev
+Contact: mailto:im@n0va.dev
 Contact: https://github.com/xosupernova/portfolio/security/advisories/new
 Encryption: https://n0va.dev/pgp.asc
 Preferred-Languages: en

@@ -127,7 +127,7 @@ export const SOCIALS: SocialLink[] = [
   },
   {
     label: 'Email',
-    href: env.SOCIALS_EMAIL || 'mailto:me@n0va.dev',
+    href: env.SOCIALS_EMAIL || 'mailto:im@n0va.dev',
     icon: 'line-md:email',
     accent: 'from-rose-500/30 to-rose-900/40',
   },
