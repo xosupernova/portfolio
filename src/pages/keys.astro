@@ -1,0 +1,396 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Icon from '@components/Icon.astro';
+import TerminalCard from '@components/TerminalCard.astro';
+import { PGP_ARMORED_KEY } from '@/data/pgp';
+import {
+  formatPageTitle,
+  PGP_KEY,
+  SITE,
+  SSH_KEYS,
+  SSH_KEYS_META,
+} from '@/data/site';
+
+const pgpArmored = PGP_ARMORED_KEY;
+
+const siteOrigin = SITE.url.replace(/\/+$/, '');
+const curlImportCmd = `curl -sSL ${siteOrigin}${PGP_KEY.ascPath} | gpg --import`;
+const wkdLocateCmd = `gpg --auto-key-locate clear,wkd -v --locate-external-key ${PGP_KEY.email}`;
+const sshCurlCmd = `curl -sSL ${siteOrigin}${SSH_KEYS_META.path}`;
+const gitVerifyCmd = `curl -sSL ${siteOrigin}${SSH_KEYS_META.allowedSignersPath} -o ~/.ssh/n0va_allowed_signers && git -c gpg.ssh.allowedSignersFile=~/.ssh/n0va_allowed_signers log --show-signature -n 1`;
+
+const pgpSpecs: { label: string; value: string }[] = [
+  { label: 'UID', value: PGP_KEY.uid },
+  { label: 'Key ID', value: `0x${PGP_KEY.keyId}` },
+  { label: 'Algorithm', value: PGP_KEY.algorithm },
+  { label: 'Created', value: PGP_KEY.created },
+  { label: 'Expires', value: PGP_KEY.expires },
+];
+
+const wellKnownEndpoints: {
+  label: string;
+  path: string;
+  description: string;
+  external?: boolean;
+}[] = [
+  {
+    label: 'OpenPGP Public Key',
+    path: PGP_KEY.ascPath,
+    description:
+      'ASCII-armored OpenPGP public key block (application/pgp-keys).',
+  },
+  {
+    label: 'OpenPGP WKD (Direct)',
+    path: PGP_KEY.wkdPath,
+    description: `Web Key Directory binary key for ${PGP_KEY.email} (z-base-32 hash: ${PGP_KEY.wkdHash}).`,
+  },
+  {
+    label: 'SSH Authorized Keys',
+    path: SSH_KEYS_META.path,
+    description: 'Plaintext list of public ssh-ed25519 authentication keys.',
+  },
+  {
+    label: 'SSH Git Allowed Signers',
+    path: SSH_KEYS_META.allowedSignersPath,
+    description:
+      'OpenSSH allowed_signers file for verifying signed Git commits & tags.',
+  },
+  {
+    label: 'Security Policy (RFC 9116)',
+    path: '/.well-known/security.txt',
+    description:
+      'Vulnerability disclosure contacts, encryption key link, and policy URL.',
+  },
+];
+---
+
+<BaseLayout
+  title={formatPageTitle('Keys')}
+  description="Public OpenPGP key, SSH keys, WKD endpoint, and security verification for Nova Bowley"
+  ogImage="/img/meta/keys.png"
+>
+  <div class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-112 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]"></div>
+
+    <div class="mx-auto max-w-5xl space-y-12 px-6 pt-12 pb-16">
+      <div class="space-y-3 text-center">
+        <button
+          type="button"
+          data-open-shell
+          title="Open interactive terminal (` or Ctrl+K)"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+        >
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>nova@n0va.dev:~$ gpg --list-keys</span>
+        </button>
+
+        <h1 class="text-4xl font-extrabold tracking-tight md:text-6xl">
+          Public <span class="text-indigo-600 dark:text-indigo-400">Keys</span>
+        </h1>
+        <p class="mx-auto max-w-2xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+          Cryptographic keys and verification endpoints for encrypted email,
+          signed commits, and SSH authentication.
+        </p>
+      </div>
+
+      <TerminalCard title="openpgp.asc — gpg">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="flex items-center gap-2 text-xs opacity-70">
+              <span class="text-emerald-600 dark:text-emerald-400">$</span>
+              <span>gpg --fingerprint {PGP_KEY.email}</span>
+            </p>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              OpenPGP v4 · Verified
+            </span>
+          </div>
+
+          <div class="rounded-xl border border-black/10 bg-black/3 p-4 dark:border-white/10 dark:bg-white/4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <span class="block text-[10px] tracking-wider text-neutral-500 uppercase dark:text-neutral-400">
+                  Fingerprint
+                </span>
+                <code class="block break-all text-xs font-bold text-black sm:text-sm dark:text-white">
+                  {PGP_KEY.formattedFingerprint}
+                </code>
+              </div>
+              <button
+                type="button"
+                data-copy-text={PGP_KEY.fingerprint}
+                data-copy-fingerprint
+                class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+              >
+                Copy Fingerprint
+              </button>
+            </div>
+          </div>
+
+          <dl class="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+            {pgpSpecs.map((spec) => (
+              <div class="flex min-w-0 items-baseline gap-2 rounded-lg border border-black/5 bg-black/2 px-3 py-2 dark:border-white/5 dark:bg-white/2">
+                <dt class="w-22 shrink-0 font-semibold text-indigo-600 dark:text-indigo-400">
+                  {`${spec.label}:`}
+                </dt>
+                <dd class="min-w-0 break-all text-neutral-800 dark:text-neutral-200">
+                  {spec.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div class="space-y-2 pt-1">
+            <span class="block text-[10px] tracking-wider text-neutral-500 uppercase dark:text-neutral-400">
+              Quick import
+            </span>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/3 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/4">
+                <code class="min-w-0 overflow-x-auto whitespace-nowrap text-neutral-800 dark:text-neutral-200">
+                  {curlImportCmd}
+                </code>
+                <button
+                  type="button"
+                  data-copy-text={curlImportCmd}
+                  class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+                >
+                  Copy
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/3 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/4">
+                <code class="min-w-0 overflow-x-auto whitespace-nowrap text-neutral-800 dark:text-neutral-200">
+                  {wkdLocateCmd}
+                </code>
+                <button
+                  type="button"
+                  data-copy-text={wkdLocateCmd}
+                  class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 border-t border-black/10 pt-4 dark:border-white/10">
+            <a
+              href={PGP_KEY.ascPath}
+              download="n0va-pgp.asc"
+              class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            >
+              <Icon name="line-md:download-outline" class="size-4" />
+              <span>Download pgp.asc</span>
+            </a>
+
+            <button
+              type="button"
+              data-copy-text={pgpArmored}
+              class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:clipboard" class="size-4" />
+              <span>Copy Public Key</span>
+            </button>
+
+            <a
+              href={PGP_KEY.keyserverUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:external-link" class="size-4" />
+              <span>keys.openpgp.org</span>
+            </a>
+
+            <a
+              href={PGP_KEY.githubGpgUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:github" class="size-4" />
+              <span>GitHub GPG</span>
+            </a>
+          </div>
+
+          <details class="rounded-xl border border-black/10 bg-black/2 dark:border-white/10 dark:bg-white/2">
+            <summary class="cursor-pointer px-4 py-3 text-xs font-medium text-neutral-700 select-none hover:text-indigo-600 dark:text-neutral-300 dark:hover:text-indigo-400">
+              View ASCII-armored public key block
+            </summary>
+            <div class="border-t border-black/10 p-4 dark:border-white/10">
+              <pre class="max-h-80 overflow-auto text-[11px] leading-relaxed text-neutral-800 dark:text-neutral-200">{pgpArmored}</pre>
+            </div>
+          </details>
+        </div>
+      </TerminalCard>
+
+      <TerminalCard title="authorized_keys &amp; allowed_signers — ssh">
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="flex items-center gap-2 text-xs opacity-70">
+              <span class="text-emerald-600 dark:text-emerald-400">$</span>
+              <span>cat ~/.ssh/allowed_signers ~/.ssh/authorized_keys</span>
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                href={SSH_KEYS_META.allowedSignersPath}
+                class="rounded-lg border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                allowed_signers
+              </a>
+              <a
+                href={SSH_KEYS_META.path}
+                class="rounded-lg border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                Raw ssh.keys
+              </a>
+              <a
+                href={SSH_KEYS_META.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-black/10 bg-black/5 px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <Icon name="line-md:github" class="size-3.5" />
+                <span>GitHub Keys</span>
+              </a>
+            </div>
+          </div>
+
+          <ul class="space-y-3">
+            {SSH_KEYS.map((sshKey) => (
+              <li class="space-y-2 rounded-xl border border-black/10 bg-black/3 p-3.5 dark:border-white/10 dark:bg-white/4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                      {sshKey.type}
+                    </span>
+                    <span
+                      class:list={[
+                        'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                        sshKey.usage === 'Git Signing'
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                          : 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+                      ]}
+                    >
+                      {sshKey.usage}
+                    </span>
+                    <span class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                      {sshKey.label}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-copy-text={sshKey.publicKey}
+                    class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+                  >
+                    Copy Key
+                  </button>
+                </div>
+
+                <p class="text-[11px] break-all text-neutral-600 dark:text-neutral-400">
+                  <span class="font-semibold text-emerald-700 dark:text-emerald-400">
+                    Fingerprint:
+                  </span>{' '}
+                  {sshKey.fingerprint}
+                </p>
+
+                <code class="block overflow-x-auto rounded-lg bg-black/5 px-2.5 py-1.5 text-[11px] whitespace-nowrap text-neutral-800 dark:bg-black/40 dark:text-neutral-200">
+                  {sshKey.publicKey}
+                </code>
+              </li>
+            ))}
+          </ul>
+
+          <div class="space-y-2 pt-1">
+            <span class="block text-[10px] tracking-wider text-neutral-500 uppercase dark:text-neutral-400">
+              Verify Git commit signatures &amp; fetch auth keys
+            </span>
+
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/3 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/4">
+              <code class="min-w-0 overflow-x-auto whitespace-nowrap text-neutral-800 dark:text-neutral-200">
+                {gitVerifyCmd}
+              </code>
+              <button
+                type="button"
+                data-copy-text={gitVerifyCmd}
+                class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+              >
+                Copy
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/3 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-white/4">
+              <code class="min-w-0 overflow-x-auto whitespace-nowrap text-neutral-800 dark:text-neutral-200">
+                {sshCurlCmd}
+              </code>
+              <button
+                type="button"
+                data-copy-text={sshCurlCmd}
+                class="shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+      </TerminalCard>
+
+      <TerminalCard title=".well-known — discovery">
+        <div class="space-y-4">
+          <p class="flex items-center gap-2 text-xs opacity-70">
+            <span class="text-emerald-600 dark:text-emerald-400">$</span>
+            <span>ls -la ~/.well-known</span>
+          </p>
+
+          <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {wellKnownEndpoints.map((ep) => (
+              <li class="flex flex-col justify-between gap-2 rounded-xl border border-black/10 bg-black/3 p-4 dark:border-white/10 dark:bg-white/4">
+                <div class="space-y-1">
+                  <a
+                    href={ep.path}
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    <span>{ep.label}</span>
+                    <Icon name="line-md:external-link" class="size-3.5" />
+                  </a>
+                  <p class="font-sans text-xs leading-relaxed text-neutral-700 dark:text-neutral-300">
+                    {ep.description}
+                  </p>
+                </div>
+                <code class="truncate text-[11px] text-neutral-500 dark:text-neutral-400">
+                  {ep.path}
+                </code>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </TerminalCard>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const copyButtons =
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-text]');
+  copyButtons.forEach((btn) => {
+    let resetTimer: number | null = null;
+    const originalLabel = btn.textContent?.trim() || 'Copy';
+    btn.addEventListener('click', () => {
+      const value = btn.dataset.copyText;
+      if (!value) return;
+      navigator.clipboard
+        ?.writeText(value)
+        .then(() => {
+          btn.textContent = 'Copied!';
+          if (resetTimer !== null) window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            btn.textContent = originalLabel;
+            resetTimer = null;
+          }, 1800);
+        })
+        .catch(() => {
+          // Ignore clipboard permission errors
+        });
+    });
+  });
+</script>

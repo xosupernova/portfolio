@@ -16,7 +16,7 @@ Please **do not** report security vulnerabilities through public GitHub issues, 
 Instead, report them privately via either:
 
 1. **GitHub Private Vulnerability Reporting (preferred):** [Open a security advisory](https://github.com/xosupernova/portfolio/security/advisories/new)
-2. **Email:** `me@n0va.dev` with the subject line `[Security] <short summary>`
+2. **Email:** `me@n0va.dev` with the subject line `[Security] <short summary>` (optionally encrypted with [OpenPGP key `6AAB3566B01C8DB3`](https://n0va.dev/pgp.asc) — fingerprint `3216 DC48 7156 0B2E CAA1 11F7 6AAB 3566 B01C 8DB3`, also listed at `https://n0va.dev/keys`)
 
 Please include:
 

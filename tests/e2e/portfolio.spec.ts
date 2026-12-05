@@ -19,6 +19,11 @@ test.describe('Portfolio core pages', () => {
       ogImage: '/img/meta/projects/portfolio.png',
     },
     {
+      path: '/keys',
+      heading: /Public Keys/i,
+      ogImage: '/img/meta/keys.png',
+    },
+    {
       path: '/contact',
       heading: /Get in Touch/i,
       ogImage: '/img/meta/contact.png',
@@ -178,6 +183,54 @@ test.describe('Contact page interactions', () => {
     const copyBtn = page.locator('[data-copy-email]');
     await copyBtn.click();
     await expect(copyBtn).toHaveText('Copied!');
+  });
+});
+
+test.describe('Public keys & well-known endpoints', () => {
+  test('serves pgp.asc, ssh.keys, WKD, security.txt, and supports copying fingerprint', async ({
+    page,
+    request,
+    context,
+    browserName,
+  }) => {
+    if (browserName === 'chromium') {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    }
+
+    await page.goto('/keys');
+    await expect(page.locator('main')).toContainText(
+      '3216 DC48 7156 0B2E CAA1 11F7 6AAB 3566 B01C 8DB3',
+    );
+
+    const fpCopyBtn = page.locator('[data-copy-fingerprint]');
+    await fpCopyBtn.click();
+    await expect(fpCopyBtn).toHaveText('Copied!');
+
+    const pgpRes = await request.get('/pgp.asc');
+    expect(pgpRes.status()).toBe(200);
+    expect(await pgpRes.text()).toContain(
+      '-----BEGIN PGP PUBLIC KEY BLOCK-----',
+    );
+
+    const sshRes = await request.get('/ssh.keys');
+    expect(sshRes.status()).toBe(200);
+    expect(await sshRes.text()).toContain('ssh-ed25519 ');
+
+    const signersRes = await request.get('/allowed_signers');
+    expect(signersRes.status()).toBe(200);
+    expect(await signersRes.text()).toContain('namespaces="git" ssh-ed25519 ');
+
+    const wkdRes = await request.get(
+      '/.well-known/openpgpkey/hu/ekopgbwp93hwmwrror97c5is17nornyi',
+    );
+    expect(wkdRes.status()).toBe(200);
+    expect((await wkdRes.body()).byteLength).toBeGreaterThan(1000);
+
+    const secRes = await request.get('/.well-known/security.txt');
+    expect(secRes.status()).toBe(200);
+    expect(await secRes.text()).toContain(
+      'Encryption: https://n0va.dev/pgp.asc',
+    );
   });
 });
 

@@ -3,9 +3,11 @@ import { getCollection } from 'astro:content';
 import {
   ABOUT_HIGHLIGHTS,
   NAV_ITEMS,
+  PGP_KEY,
   SITE,
   SKILL_GROUPS,
   SOCIALS,
+  SSH_KEYS_META,
 } from '@/data/site';
 
 const projects = (
@@ -30,6 +32,17 @@ const payload = {
   highlights: [...ABOUT_HIGHLIGHTS],
   nav: NAV_ITEMS.map(({ label, href }) => ({ label, href })),
   socials: SOCIALS.map(({ label, href }) => ({ label, href })),
+  pgp: {
+    uid: PGP_KEY.uid,
+    email: PGP_KEY.email,
+    fingerprint: PGP_KEY.formattedFingerprint,
+    keyId: PGP_KEY.keyId,
+    algorithm: PGP_KEY.algorithm,
+    ascPath: PGP_KEY.ascPath,
+    keyserverUrl: PGP_KEY.keyserverUrl,
+  },
+  sshPath: SSH_KEYS_META.path,
+  allowedSignersPath: SSH_KEYS_META.allowedSignersPath,
   skills: SKILL_GROUPS.map((g) => ({
     title: g.title,
     items: g.items.map((i) => i.label),
@@ -174,6 +187,17 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
     highlights: string[];
     nav: { label: string; href: string }[];
     socials: { label: string; href: string }[];
+    pgp: {
+      uid: string;
+      email: string;
+      fingerprint: string;
+      keyId: string;
+      algorithm: string;
+      ascPath: string;
+      keyserverUrl: string;
+    };
+    sshPath: string;
+    allowedSignersPath: string;
     skills: { title: string; items: string[] }[];
     projects: ShellProject[];
   }
@@ -407,7 +431,8 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
       { name: 'ping', desc: `measure live HTTP RTT to ${data.host}` },
       { name: 'fastfetch', desc: 'system & stack summary' },
       { name: 'socials', desc: 'social profiles & contact links' },
-      { name: 'goto', desc: 'navigate to <home|about|projects|contact>' },
+      { name: 'keys', desc: 'OpenPGP & SSH public keys' },
+      { name: 'goto', desc: 'navigate to <home|about|projects|keys|contact>' },
       { name: 'theme', desc: 'switch theme (theme <dark|light|toggle>)' },
       { name: 'clear', desc: 'clear terminal output' },
       { name: 'exit', desc: 'close terminal' },
@@ -418,6 +443,8 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
       'ls',
       'cd',
       'contact',
+      'pgp',
+      'gpg',
       'music',
       'nowplaying',
       'placement',
@@ -440,6 +467,10 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
       '/about': '/about',
       projects: '/projects',
       '/projects': '/projects',
+      keys: '/keys',
+      '/keys': '/keys',
+      pgp: '/keys',
+      '/pgp': '/keys',
       contact: '/contact',
       '/contact': '/contact',
     };
@@ -784,6 +815,41 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
           break;
         }
 
+        case 'keys':
+        case 'pgp':
+        case 'gpg': {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'space-y-1 pl-1';
+          const rows: [string, string][] = [
+            ['UID', data.pgp.uid],
+            ['Fingerprint', data.pgp.fingerprint],
+            ['Key ID', `0x${data.pgp.keyId}`],
+            ['Algorithm', data.pgp.algorithm],
+          ];
+          for (const [label, value] of rows) {
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-[12ch_1fr] gap-3';
+            row.appendChild(makeSpan(label, 'text-indigo-400'));
+            row.appendChild(makeSpan(value, 'text-neutral-200 break-all'));
+            wrapper.appendChild(row);
+          }
+          const linksRow = document.createElement('div');
+          linksRow.className = 'flex flex-wrap gap-3 pt-1.5 text-xs';
+          linksRow.appendChild(makeLink('/keys', '/keys'));
+          linksRow.appendChild(makeLink(data.pgp.ascPath, data.pgp.ascPath));
+          linksRow.appendChild(makeLink(data.sshPath, data.sshPath));
+          linksRow.appendChild(
+            makeLink(data.allowedSignersPath, data.allowedSignersPath),
+          );
+          linksRow.appendChild(
+            makeLink('keys.openpgp.org', data.pgp.keyserverUrl, true),
+          );
+          wrapper.appendChild(linksRow);
+          outputEl.appendChild(wrapper);
+          scrollToBottom();
+          break;
+        }
+
         case 'goto':
         case 'cd': {
           const target =
@@ -807,7 +873,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             (projectMatch ? `/projects/${projectMatch.slug}` : null);
           if (!resolved) {
             appendLine(
-              `goto: unknown destination "${argStr}" (try: home, about, projects, contact, ${data.projects.map((p) => p.slug).join(', ')})`,
+              `goto: unknown destination "${argStr}" (try: home, about, projects, keys, contact, ${data.projects.map((p) => p.slug).join(', ')})`,
               'text-rose-400',
             );
             break;
@@ -1323,6 +1389,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
               'home',
               'about',
               'projects',
+              'keys',
               'contact',
               'github',
               ...data.projects.map((p) => p.slug),

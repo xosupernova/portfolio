@@ -27,8 +27,83 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Home', href: '/', icon: 'line-md:home' },
   { label: 'About', href: '/about', icon: 'line-md:account' },
   { label: 'Projects', href: '/projects', icon: 'line-md:folder' },
+  { label: 'Keys', href: '/keys', icon: 'line-md:security' },
   { label: 'Contact', href: '/contact', icon: 'line-md:phone' },
 ];
+
+export interface PgpKeyInfo {
+  uid: string;
+  email: string;
+  fingerprint: string;
+  formattedFingerprint: string;
+  keyId: string;
+  algorithm: string;
+  created: string;
+  expires: string;
+  ascPath: string;
+  wkdHash: string;
+  wkdPath: string;
+  keyserverUrl: string;
+  githubGpgUrl: string;
+}
+
+export const PGP_KEY: PgpKeyInfo = {
+  uid: 'xo_supernova <im@n0va.dev>',
+  email: 'im@n0va.dev',
+  fingerprint: '3216DC4871560B2ECAA111F76AAB3566B01C8DB3',
+  formattedFingerprint: '3216 DC48 7156 0B2E CAA1 11F7 6AAB 3566 B01C 8DB3',
+  keyId: '6AAB3566B01C8DB3',
+  algorithm: 'RSA 3072-bit (Sign / Encrypt subkey)',
+  created: '2026-09-19',
+  expires: '2029-09-18',
+  ascPath: '/pgp.asc',
+  wkdHash: 'ekopgbwp93hwmwrror97c5is17nornyi',
+  wkdPath: '/.well-known/openpgpkey/hu/ekopgbwp93hwmwrror97c5is17nornyi',
+  keyserverUrl:
+    'https://keys.openpgp.org/vks/v1/by-fingerprint/3216DC4871560B2ECAA111F76AAB3566B01C8DB3',
+  githubGpgUrl: 'https://github.com/xosupernova.gpg',
+};
+
+export interface SshKeyInfo {
+  label: string;
+  usage: 'Git Signing' | 'Authentication';
+  type: string;
+  fingerprint: string;
+  publicKey: string;
+}
+
+export const SSH_KEYS: SshKeyInfo[] = [
+  {
+    label: 'Git Commit & Tag Signing',
+    usage: 'Git Signing',
+    type: 'ssh-ed25519',
+    fingerprint: 'SHA256:KSfEX2gZ+sHcZCBeKSXygqPKd8Ng+VYTfEVbRBkKdWk',
+    publicKey:
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIG80rUHxZ3DganZszjTMsKMQ0ZWk6vzeeU4fGoCRcRcn',
+  },
+  {
+    label: 'SSH Auth #1',
+    usage: 'Authentication',
+    type: 'ssh-ed25519',
+    fingerprint: 'SHA256:QUEy4UacQCHxwHdhv3hFJLxQ+eXmMhPSa5SBhF1NOyE',
+    publicKey:
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIolEfrbHWOhgGZOs7dXCdHQwOaHajhAURoiumJlX+A+',
+  },
+  {
+    label: 'SSH Auth #2',
+    usage: 'Authentication',
+    type: 'ssh-ed25519',
+    fingerprint: 'SHA256:z8w2c/TZWrPB/f1xLyrjOczCmNzsKb1jHWP4WotjvmQ',
+    publicKey:
+      'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICtFdlbMarvdAnLo8z9/Yay7PAUG86GCaQgABsKWukoT',
+  },
+];
+
+export const SSH_KEYS_META = {
+  path: '/ssh.keys',
+  allowedSignersPath: '/allowed_signers',
+  githubUrl: 'https://github.com/xosupernova.keys',
+} as const;
 
 export interface SocialLink {
   label: string;
