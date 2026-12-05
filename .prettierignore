@@ -1,6 +1,7 @@
 dist/
 .astro/
 .wrangler/
+.lighthouseci/
 pnpm-lock.yaml
 worker-configuration.d.ts
 LICENSE.md

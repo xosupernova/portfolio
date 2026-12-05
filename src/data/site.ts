@@ -267,7 +267,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
         icon: 'devicon:javascript',
         url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
       },
-      { label: 'Go', icon: 'devicon:go', url: 'https://go.dev' },
+      { label: 'Golang', icon: 'devicon:go', url: 'https://go.dev' },
       { label: 'Rust', icon: 'devicon:rust', url: 'https://www.rust-lang.org' },
       {
         label: 'C#',

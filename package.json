@@ -16,6 +16,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:lighthouse": "pnpm dlx @lhci/cli@0.15.1 autorun",
+    "test:pagespeed": "node scripts/pagespeed.mjs",
     "cf-typegen": "wrangler types",
     "astro": "astro"
   },

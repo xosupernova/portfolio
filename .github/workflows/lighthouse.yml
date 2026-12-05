@@ -1,0 +1,60 @@
+name: Lighthouse CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: 'Optional live origin to audit instead of local preview (e.g. https://n0va.dev)'
+        required: false
+        default: ''
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Build, Check & Lighthouse (Mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build & typecheck
+        run: |
+          pnpm run build
+          pnpm exec tsc --noEmit
+          pnpm run lint
+
+      - name: Run Lighthouse CI (local preview)
+        if: ${{ inputs.live_url == '' }}
+        run: pnpm run test:lighthouse
+
+      - name: Run Lighthouse CI (live origin)
+        if: ${{ inputs.live_url != '' }}
+        env:
+          LIVE_URL: ${{ inputs.live_url }}
+        run: |
+          BASE="${LIVE_URL%/}"
+          pnpm dlx @lhci/cli@0.15.1 autorun \
+            --collect.startServerCommand="" \
+            --collect.url="$BASE/" \
+            --collect.url="$BASE/about/" \
+            --collect.url="$BASE/projects/" \
+            --collect.url="$BASE/contact/"

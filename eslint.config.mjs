@@ -9,6 +9,7 @@ export default [
       'dist/**',
       '.astro/**',
       '.wrangler/**',
+      '.lighthouseci/**',
       'node_modules/**',
       'worker-configuration.d.ts',
     ],
@@ -16,6 +17,16 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs.recommended,
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+      },
+    },
+  },
   {
     files: ['public/**/*.js'],
     languageOptions: {
