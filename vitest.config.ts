@@ -11,6 +11,7 @@ export default defineConfig({
       '@layouts': `${rootDir}src/layouts`,
       '@styles': `${rootDir}src/styles`,
       'cloudflare:workers': `${rootDir}tests/mocks/cloudflare-workers.ts`,
+      'cloudflare:sockets': `${rootDir}tests/mocks/cloudflare-sockets.ts`,
     },
   },
   test: {

@@ -4,7 +4,11 @@ declare namespace Cloudflare {
     SPOTIFY_CLIENT_SECRET?: string;
     SPOTIFY_REFRESH_TOKEN?: string;
     DISCORD_WEBHOOK?: string;
+    FLUXER_WEBHOOK?: string;
     TURNSTILE_SECRET?: string;
     GITHUB_TOKEN?: string;
+    SMTP_USER?: string;
+    SMTP_PASS?: string;
+    CONTACT_FROM_EMAIL?: string;
   }
 }

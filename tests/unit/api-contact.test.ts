@@ -103,14 +103,81 @@ describe('POST /api/contact', () => {
     expect(body.retryAfter).toBeGreaterThan(0);
   });
 
-  it('returns 503 when DISCORD_WEBHOOK is not configured', async () => {
+  it('returns 503 when no delivery channels are configured', async () => {
     resetMockEnv({
       RATE_LIMIT_KV: createMemoryKv(),
       DISCORD_WEBHOOK: undefined,
+      FLUXER_WEBHOOK: undefined,
+      SMTP_HOST: undefined,
+      SMTP_USER: undefined,
+      SMTP_PASS: undefined,
       TURNSTILE_SECRET: undefined,
     });
     const { POST } = await import('@/pages/api/contact');
     const res = await POST(makePost(VALID_PAYLOAD, '203.0.113.99'));
     expect(res.status).toBe(503);
+  });
+
+  it('delivers to Fluxer webhook when FLUXER_WEBHOOK is configured', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    resetMockEnv({
+      RATE_LIMIT_KV: createMemoryKv(),
+      DISCORD_WEBHOOK: undefined,
+      FLUXER_WEBHOOK: 'https://api.fluxer.app/webhooks/123456/secret-token',
+      SMTP_HOST: undefined,
+      TURNSTILE_SECRET: undefined,
+    });
+
+    const { POST } = await import('@/pages/api/contact');
+    const res = await POST(makePost(VALID_PAYLOAD, '203.0.113.66'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      'https://api.fluxer.app/webhooks/123456/secret-token',
+    );
+  });
+
+  it('delivers via Spacemail SMTP when configured without Discord', async () => {
+    resetMockEnv({
+      RATE_LIMIT_KV: createMemoryKv(),
+      DISCORD_WEBHOOK: undefined,
+      TURNSTILE_SECRET: undefined,
+      SMTP_HOST: 'mail.spacemail.com',
+      SMTP_PORT: '465',
+      SMTP_USER: 'im@n0va.dev',
+      SMTP_PASS: 'test-smtp-pass',
+      CONTACT_TO_EMAIL: 'im@n0va.dev',
+    });
+
+    const { POST } = await import('@/pages/api/contact');
+    const res = await POST(makePost(VALID_PAYLOAD, '203.0.113.77'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it('succeeds when Discord fails if SMTP email delivery succeeds', async () => {
+    const consoleErr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('Bad Gateway', { status: 502 }),
+    );
+    resetMockEnv({
+      RATE_LIMIT_KV: createMemoryKv(),
+      DISCORD_WEBHOOK: 'https://discord.com/api/webhooks/test/secret',
+      TURNSTILE_SECRET: undefined,
+      SMTP_HOST: 'mail.spacemail.com',
+      SMTP_PORT: '465',
+      SMTP_USER: 'im@n0va.dev',
+      SMTP_PASS: 'test-smtp-pass',
+      CONTACT_TO_EMAIL: 'im@n0va.dev',
+    });
+
+    const { POST } = await import('@/pages/api/contact');
+    const res = await POST(makePost(VALID_PAYLOAD, '203.0.113.88'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(consoleErr).toHaveBeenCalled();
   });
 });
