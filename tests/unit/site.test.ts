@@ -8,9 +8,11 @@ import {
 } from '@/data/site';
 
 describe('site data', () => {
-  it('formats page titles in terminal command syntax', () => {
-    expect(formatPageTitle('Home')).toBe('$ ./nova.sh --{Home}');
-    expect(formatPageTitle('About')).toBe('$ ./nova.sh --{About}');
+  it('formats page titles cleanly for tabs, SEO, and Open Graph', () => {
+    expect(formatPageTitle('Home')).toBe('Nova Bowley — Portfolio');
+    expect(formatPageTitle()).toBe('Nova Bowley — Portfolio');
+    expect(formatPageTitle('About')).toBe('About — Nova Bowley');
+    expect(formatPageTitle('Projects')).toBe('Projects — Nova Bowley');
   });
 
   it('has valid social URLs and navigation routes', () => {

@@ -13,8 +13,12 @@ export const SITE = {
   startYear: 2024,
 } as const;
 
-export function formatPageTitle(section: string): string {
-  return `$ ./nova.sh --{${section}}`;
+export function formatPageTitle(section?: string): string {
+  const trimmed = section?.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'home') {
+    return `${SITE.title} — Portfolio`;
+  }
+  return `${trimmed} — ${SITE.title}`;
 }
 
 export interface NavItem {
