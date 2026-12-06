@@ -55,19 +55,19 @@ export interface PgpKeyInfo {
 export const PGP_KEY: PgpKeyInfo = {
   uid: 'xo_supernova <im@n0va.dev>',
   email: 'im@n0va.dev',
-  fingerprint: '3216DC4871560B2ECAA111F76AAB3566B01C8DB3',
-  formattedFingerprint: '3216 DC48 7156 0B2E CAA1 11F7 6AAB 3566 B01C 8DB3',
-  keyId: '6AAB3566B01C8DB3',
-  algorithm: 'RSA 3072-bit (Sign / Encrypt subkey)',
-  created: '2026-09-19',
-  expires: '2029-09-18',
+  fingerprint: '171EAD8F0D75AFE26007C765178E3B04F7E3255C',
+  formattedFingerprint: '171E AD8F 0D75 AFE2 6007 C765 178E 3B04 F7E3 255C',
+  keyId: '178E3B04F7E3255C',
+  algorithm: 'Ed25519 / Cv25519 (ECC Sign / Encrypt)',
+  created: '2026-12-06',
+  expires: '2029-12-05',
   ascPath: '/pgp.asc',
   wkdHash: 'ekopgbwp93hwmwrror97c5is17nornyi',
   wkdPath: '/.well-known/openpgpkey/hu/ekopgbwp93hwmwrror97c5is17nornyi',
   daneRecord:
     'a898df22bfc74a1ae298c73211ab3b319e5b8da7543d6cd002a8dc4f._openpgpkey.n0va.dev',
   keyserverUrl:
-    'https://keys.openpgp.org/vks/v1/by-fingerprint/3216DC4871560B2ECAA111F76AAB3566B01C8DB3',
+    'https://keys.openpgp.org/vks/v1/by-fingerprint/171EAD8F0D75AFE26007C765178E3B04F7E3255C',
   githubGpgUrl: 'https://github.com/xosupernova.gpg',
 };
 

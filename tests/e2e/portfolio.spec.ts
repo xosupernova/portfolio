@@ -204,7 +204,7 @@ test.describe('Public keys & well-known endpoints', () => {
 
     await page.goto('/keys');
     await expect(page.locator('main')).toContainText(
-      '3216 DC48 7156 0B2E CAA1 11F7 6AAB 3566 B01C 8DB3',
+      '171E AD8F 0D75 AFE2 6007 C765 178E 3B04 F7E3 255C',
     );
 
     const fpCopyBtn = page.locator('[data-copy-fingerprint]');

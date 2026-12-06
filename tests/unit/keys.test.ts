@@ -8,13 +8,18 @@ import { NO_REPLY_PGP_KEY, PGP_KEY, SSH_KEYS } from '@/data/site';
 const rootDir = resolve(process.cwd());
 
 describe('Public keys & well-known assets', () => {
-  it('keeps src/data/pgp.ts in sync with public/pgp.asc', () => {
+  it('keeps src/data/pgp.ts in sync with public/pgp.asc', async () => {
     const fileContent = readFileSync(
       resolve(rootDir, 'public/pgp.asc'),
       'utf8',
     ).trim();
     expect(fileContent).toBe(PGP_ARMORED_KEY.trim());
-    expect(fileContent).toContain(PGP_KEY.formattedFingerprint.slice(0, 19));
+
+    const key = await openpgp.readKey({ armoredKey: fileContent });
+    expect(key.getFingerprint().toUpperCase()).toBe(PGP_KEY.fingerprint);
+    expect(key.getAlgorithmInfo().curve).toBe('ed25519Legacy');
+    const encKey = await key.getEncryptionKey();
+    expect(encKey.getAlgorithmInfo().curve).toBe('curve25519Legacy');
   });
 
   it('keeps SSH_KEYS in sync with public/ssh.keys and public/allowed_signers', () => {
@@ -41,11 +46,12 @@ describe('Public keys & well-known assets', () => {
     }
   });
 
-  it('publishes OpenPGP WKD binary key and RFC 9116 security.txt', () => {
+  it('publishes OpenPGP WKD binary key and RFC 9116 security.txt', async () => {
+    const key = await openpgp.readKey({ armoredKey: PGP_ARMORED_KEY.trim() });
     const wkdBytes = readFileSync(
       resolve(rootDir, 'public', PGP_KEY.wkdPath.replace(/^\//, '')),
     );
-    expect(wkdBytes.byteLength).toBeGreaterThan(1000);
+    expect(new Uint8Array(wkdBytes)).toEqual(key.write());
 
     const secTxt = readFileSync(
       resolve(rootDir, 'public/.well-known/security.txt'),
