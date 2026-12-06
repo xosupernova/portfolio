@@ -56,7 +56,7 @@ describe('POST /api/contact', () => {
     expect(body.details).toContain('Min 10 chars');
   });
 
-  it('rejects missing Turnstile token when TURNSTILE_SECRET is configured', async () => {
+  it('rejects missing Turnstile token with 403 when TURNSTILE_SECRET is configured', async () => {
     const { POST } = await import('@/pages/api/contact');
     const res = await POST(
       makePost({
@@ -66,21 +66,67 @@ describe('POST /api/contact', () => {
         message: VALID_PAYLOAD.message,
       }),
     );
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({
-      error: 'Turnstile token missing',
+      error: 'Turnstile verification failed',
     });
   });
 
-  it('verifies Turnstile, forwards to Discord, and enforces KV rate limits', async () => {
+  it('rejects Siteverify responses with wrong action or unapproved hostname', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            action: 'wrong-action',
+            hostname: 'n0va.dev',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            action: 'contact',
+            hostname: 'localhost',
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const { POST } = await import('@/pages/api/contact');
+
+    const badAction = await POST(makePost(VALID_PAYLOAD, '203.0.113.51'));
+    expect(badAction.status).toBe(403);
+
+    const badHost = await POST(makePost(VALID_PAYLOAD, '203.0.113.52'));
+    expect(badHost.status).toBe(403);
+  });
+
+  it('verifies Turnstile (success, action, hostname), forwards to Discord, and enforces KV rate limits', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ success: true }), { status: 200 }),
+        new Response(
+          JSON.stringify({
+            success: true,
+            action: 'contact',
+            hostname: 'n0va.dev',
+          }),
+          { status: 200 },
+        ),
       )
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ success: true }), { status: 200 }),
+        new Response(
+          JSON.stringify({
+            success: true,
+            action: 'contact',
+            hostname: 'n0va.dev',
+          }),
+          { status: 200 },
+        ),
       );
 
     const { POST } = await import('@/pages/api/contact');

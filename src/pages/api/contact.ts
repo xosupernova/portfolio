@@ -8,12 +8,16 @@ export const prerender = false;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const memoryRateLimit = new Map<string, number>();
 
+const TURNSTILE_EXPECTED_ACTION = 'contact';
+const TURNSTILE_MAX_TOKEN_LENGTH = 2048;
+
 const contactSchema = z.object({
   name: z.string().trim().min(1, 'Name required').max(120),
   email: z.email('Invalid email').max(200),
   subject: z.string().trim().min(1, 'Subject required').max(200),
   message: z.string().trim().min(10, 'Min 10 chars').max(4000),
   turnstileToken: z.string().optional(),
+  'cf-turnstile-response': z.string().optional(),
 });
 
 function getClientIp(request: Request): string {
@@ -154,15 +158,36 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  const { name, email, subject, message, turnstileToken } = parsed.data;
+  const { name, email, subject, message } = parsed.data;
+  const turnstileToken =
+    parsed.data['cf-turnstile-response'] ?? parsed.data.turnstileToken;
 
   if (env.TURNSTILE_SECRET) {
-    if (!turnstileToken) {
+    const expectedHostnames = new Set(
+      (env.TURNSTILE_HOSTNAMES ?? '')
+        .split(',')
+        .map((hostname) => hostname.trim().toLowerCase())
+        .filter(Boolean),
+    );
+
+    if (
+      typeof turnstileToken !== 'string' ||
+      turnstileToken.length === 0 ||
+      turnstileToken.length > TURNSTILE_MAX_TOKEN_LENGTH ||
+      expectedHostnames.size === 0
+    ) {
       return Response.json(
-        { error: 'Turnstile token missing' },
-        { status: 400 },
+        { error: 'Turnstile verification failed' },
+        { status: 403 },
       );
     }
+
+    let verifyData: {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+      'error-codes'?: string[];
+    } | null;
 
     try {
       const verifyRes = await fetch(
@@ -170,6 +195,7 @@ export const POST: APIRoute = async ({ request }) => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          signal: AbortSignal.timeout(10_000),
           body: new URLSearchParams({
             secret: env.TURNSTILE_SECRET,
             response: turnstileToken,
@@ -178,24 +204,38 @@ export const POST: APIRoute = async ({ request }) => {
         },
       );
 
-      const verifyData = (await verifyRes.json().catch(() => null)) as {
-        success?: boolean;
-        'error-codes'?: string[];
-      } | null;
-
-      if (!verifyData?.success) {
+      if (!verifyRes.ok) {
         return Response.json(
-          {
-            error: 'Turnstile validation failed',
-            codes: verifyData?.['error-codes'],
-          },
-          { status: 400 },
+          { error: 'Turnstile verification failed' },
+          { status: 403 },
         );
       }
+
+      verifyData = (await verifyRes.json().catch(() => null)) as {
+        success?: boolean;
+        action?: string;
+        hostname?: string;
+        'error-codes'?: string[];
+      } | null;
     } catch {
       return Response.json(
-        { error: 'Turnstile validation error' },
-        { status: 400 },
+        { error: 'Turnstile verification failed' },
+        { status: 403 },
+      );
+    }
+
+    const verifiedHostname = verifyData?.hostname?.toLowerCase() ?? '';
+    if (
+      verifyData?.success !== true ||
+      verifyData.action !== TURNSTILE_EXPECTED_ACTION ||
+      !expectedHostnames.has(verifiedHostname)
+    ) {
+      return Response.json(
+        {
+          error: 'Turnstile verification failed',
+          codes: verifyData?.['error-codes'],
+        },
+        { status: 403 },
       );
     }
   }

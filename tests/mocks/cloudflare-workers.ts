@@ -35,6 +35,7 @@ const BASE_ENV: Record<string, unknown> = {
   REPO_URL: 'https://github.com/xosupernova/portfolio',
   OG_IMAGE: '/img/icon.webp',
   TURNSTILE_SITE_KEY: '0x4AAAAAAA6w1M7_zbGeb8tc',
+  TURNSTILE_HOSTNAMES: 'n0va.dev,portfolio.xosupernova.workers.dev',
   SOCIALS_GITHUB: 'https://github.com/xosupernova',
   SOCIALS_DISCORD: 'https://discord.com/users/895595833540636682',
   SOCIALS_FLUXER: 'https://web.fluxer.app/users/1558839897484177408',

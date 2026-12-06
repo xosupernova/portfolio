@@ -144,6 +144,15 @@ const { turnstileSiteKey = '' } = Astro.props;
   const statusEl = form?.querySelector<HTMLElement>('[data-form-status]');
   const siteKey = form?.dataset.turnstileSiteKey ?? '';
   let turnstileToken = '';
+  let contactWidgetId: string | undefined;
+
+  type TurnstileApi = {
+    render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+    reset: (widgetId?: string) => void;
+  };
+
+  const getTurnstile = () =>
+    (window as unknown as { turnstile?: TurnstileApi }).turnstile;
 
   if (siteKey && form) {
     const widgetHost = form.querySelector<HTMLElement>(
@@ -151,16 +160,11 @@ const { turnstileSiteKey = '' } = Astro.props;
     );
     if (widgetHost) {
       const renderWidget = () => {
-        const ts = (
-          window as unknown as {
-            turnstile?: {
-              render: (el: HTMLElement, opts: Record<string, unknown>) => void;
-            };
-          }
-        ).turnstile;
-        if (!ts || widgetHost.childElementCount > 0) return;
-        ts.render(widgetHost, {
+        const ts = getTurnstile();
+        if (!ts || contactWidgetId !== undefined) return;
+        contactWidgetId = ts.render(widgetHost, {
           sitekey: siteKey,
+          action: 'contact',
           theme: 'auto',
           callback: (token: string) => {
             turnstileToken = token;
@@ -174,43 +178,47 @@ const { turnstileSiteKey = '' } = Astro.props;
         });
       };
 
-      const turnstileUrl =
-        'https://challenges.cloudflare.com/turnstile/v0/api.js';
-      const tt = (
-        window as unknown as {
-          trustedTypes?: {
-            defaultPolicy?: {
-              createScriptURL?: (input: string) => unknown;
-            } | null;
-            createPolicy: (
-              name: string,
-              rules: { createScriptURL: (input: string) => string },
-            ) => { createScriptURL: (input: string) => unknown };
-          };
-        }
-      ).trustedTypes;
-
-      const script = document.createElement('script');
-      if (tt) {
-        const policy =
-          tt.defaultPolicy ??
-          tt.createPolicy('default', {
-            createScriptURL: (input: string) => {
-              if (input.startsWith('https://challenges.cloudflare.com/')) {
-                return input;
-              }
-              throw new TypeError(`Blocked untrusted script URL: ${input}`);
-            },
-          });
-        (script as unknown as { src: unknown }).src =
-          policy.createScriptURL?.(turnstileUrl) ?? turnstileUrl;
+      if (getTurnstile()) {
+        renderWidget();
       } else {
-        script.src = turnstileUrl;
+        const turnstileUrl =
+          'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        const tt = (
+          window as unknown as {
+            trustedTypes?: {
+              defaultPolicy?: {
+                createScriptURL?: (input: string) => unknown;
+              } | null;
+              createPolicy: (
+                name: string,
+                rules: { createScriptURL: (input: string) => string },
+              ) => { createScriptURL: (input: string) => unknown };
+            };
+          }
+        ).trustedTypes;
+
+        const script = document.createElement('script');
+        if (tt) {
+          const policy =
+            tt.defaultPolicy ??
+            tt.createPolicy('default', {
+              createScriptURL: (input: string) => {
+                if (input.startsWith('https://challenges.cloudflare.com/')) {
+                  return input;
+                }
+                throw new TypeError(`Blocked untrusted script URL: ${input}`);
+              },
+            });
+          (script as unknown as { src: unknown }).src =
+            policy.createScriptURL?.(turnstileUrl) ?? turnstileUrl;
+        } else {
+          script.src = turnstileUrl;
+        }
+        script.async = true;
+        script.defer = true;
+        script.addEventListener('load', renderWidget, { once: true });
+        document.head.appendChild(script);
       }
-      script.async = true;
-      script.defer = true;
-      script.addEventListener('load', renderWidget, { once: true });
-      document.head.appendChild(script);
     }
   }
 
@@ -253,6 +261,7 @@ const { turnstileSiteKey = '' } = Astro.props;
       subject: String(data.get('subject') ?? '').trim(),
       message: String(data.get('message') ?? '').trim(),
       turnstileToken,
+      'cf-turnstile-response': turnstileToken,
     };
 
     const errors: Record<string, string | undefined> = {
@@ -311,10 +320,13 @@ const { turnstileSiteKey = '' } = Astro.props;
 
       setStatus('success', `Thanks, ${payload.name}! I'll reply soon.`);
       form.reset();
-      turnstileToken = '';
     } catch {
       setStatus('error', 'Failed to send message. Please try again later.');
     } finally {
+      turnstileToken = '';
+      if (contactWidgetId !== undefined) {
+        getTurnstile()?.reset(contactWidgetId);
+      }
       if (submitBtn) {
         submitBtn.disabled = false;
       }
