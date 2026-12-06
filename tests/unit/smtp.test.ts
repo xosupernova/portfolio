@@ -5,7 +5,7 @@ import {
   setMockSocketConnect,
 } from '../mocks/cloudflare-sockets';
 
-describe('SMTP Workers client (Spacemail SMTPS)', () => {
+describe('SMTP Workers client (SMTPS)', () => {
   afterEach(() => {
     setMockSocketConnect(null);
   });
@@ -22,8 +22,8 @@ describe('SMTP Workers client (Spacemail SMTPS)', () => {
       connectedTransport = opts?.secureTransport ?? '';
       return createMockSmtpSocket(
         [
-          '220 SpaceMail.com Mail Node\r\n',
-          '250-mail.spacemail.com\r\n250-8BITMIME\r\n250 AUTH PLAIN LOGIN\r\n',
+          '220 smtp.example.com ESMTP\r\n',
+          '250-smtp.example.com\r\n250-8BITMIME\r\n250 AUTH PLAIN LOGIN\r\n',
           '235 2.7.0 Authentication successful\r\n',
           '250 2.1.0 Ok\r\n',
           '250 2.1.5 Ok\r\n',
@@ -37,7 +37,7 @@ describe('SMTP Workers client (Spacemail SMTPS)', () => {
 
     await sendSmtpEmail(
       {
-        host: 'mail.spacemail.com',
+        host: 'smtp.example.com',
         port: 465,
         user: 'im@n0va.dev',
         pass: 'super-secret',
@@ -55,7 +55,7 @@ describe('SMTP Workers client (Spacemail SMTPS)', () => {
       },
     );
 
-    expect(connectedHost).toBe('mail.spacemail.com');
+    expect(connectedHost).toBe('smtp.example.com');
     expect(connectedPort).toBe(465);
     expect(connectedTransport).toBe('on');
     expect(writes[0]).toBe('EHLO n0va.dev\r\n');
@@ -95,8 +95,8 @@ describe('SMTP Workers client (Spacemail SMTPS)', () => {
     setMockSocketConnect(() =>
       createMockSmtpSocket(
         [
-          '220 SpaceMail.com Mail Node\r\n',
-          '250-mail.spacemail.com\r\n250 AUTH PLAIN LOGIN\r\n',
+          '220 smtp.example.com ESMTP\r\n',
+          '250-smtp.example.com\r\n250 AUTH PLAIN LOGIN\r\n',
           '535 5.7.8 Authentication credentials invalid\r\n',
         ],
         [],
@@ -106,7 +106,7 @@ describe('SMTP Workers client (Spacemail SMTPS)', () => {
     await expect(
       sendSmtpEmail(
         {
-          host: 'mail.spacemail.com',
+          host: 'smtp.example.com',
           port: 465,
           user: 'im@n0va.dev',
           pass: 'wrong-pass',

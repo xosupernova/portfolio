@@ -140,12 +140,12 @@ describe('POST /api/contact', () => {
     );
   });
 
-  it('delivers via Spacemail SMTP when configured without Discord', async () => {
+  it('delivers via SMTP when configured without Discord', async () => {
     resetMockEnv({
       RATE_LIMIT_KV: createMemoryKv(),
       DISCORD_WEBHOOK: undefined,
       TURNSTILE_SECRET: undefined,
-      SMTP_HOST: 'mail.spacemail.com',
+      SMTP_HOST: 'smtp.example.com',
       SMTP_PORT: '465',
       SMTP_USER: 'im@n0va.dev',
       SMTP_PASS: 'test-smtp-pass',
@@ -167,7 +167,7 @@ describe('POST /api/contact', () => {
       RATE_LIMIT_KV: createMemoryKv(),
       DISCORD_WEBHOOK: 'https://discord.com/api/webhooks/test/secret',
       TURNSTILE_SECRET: undefined,
-      SMTP_HOST: 'mail.spacemail.com',
+      SMTP_HOST: 'smtp.example.com',
       SMTP_PORT: '465',
       SMTP_USER: 'im@n0va.dev',
       SMTP_PASS: 'test-smtp-pass',

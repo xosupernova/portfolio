@@ -80,8 +80,8 @@ export function connect(
   }
   return createMockSmtpSocket(
     [
-      '220 SpaceMail.com Mail Node\r\n',
-      '250-mail.spacemail.com\r\n250 AUTH PLAIN LOGIN\r\n',
+      '220 smtp.example.com ESMTP\r\n',
+      '250-smtp.example.com\r\n250 AUTH PLAIN LOGIN\r\n',
       '235 2.7.0 Authentication successful\r\n',
       '250 2.1.0 Ok\r\n',
       '250 2.1.5 Ok\r\n',
