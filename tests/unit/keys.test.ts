@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as openpgp from 'openpgp';
 import { describe, expect, it } from 'vitest';
 import { PGP_ARMORED_KEY } from '@/data/pgp';
-import { PGP_KEY, SSH_KEYS } from '@/data/site';
+import { NO_REPLY_PGP_KEY, PGP_KEY, SSH_KEYS } from '@/data/site';
 
 const rootDir = resolve(process.cwd());
 
@@ -55,5 +56,23 @@ describe('Public keys & well-known assets', () => {
     expect(secTxt).toContain(
       'Canonical: https://n0va.dev/.well-known/security.txt',
     );
+  });
+
+  it('publishes an ECC Ed25519 OpenPGP public key and WKD binary for no-reply@n0va.dev', async () => {
+    const armored = readFileSync(
+      resolve(rootDir, 'public', NO_REPLY_PGP_KEY.ascPath.replace(/^\//, '')),
+      'utf8',
+    ).trim();
+    const key = await openpgp.readKey({ armoredKey: armored });
+    expect(key.getFingerprint().toUpperCase()).toBe(
+      NO_REPLY_PGP_KEY.fingerprint,
+    );
+    expect(key.getAlgorithmInfo().curve).toBe('ed25519Legacy');
+    expect(key.getUserIDs()).toContain(NO_REPLY_PGP_KEY.uid);
+
+    const wkdBytes = readFileSync(
+      resolve(rootDir, 'public', NO_REPLY_PGP_KEY.wkdPath.replace(/^\//, '')),
+    );
+    expect(new Uint8Array(wkdBytes)).toEqual(key.write());
   });
 });

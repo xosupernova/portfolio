@@ -5,6 +5,7 @@ import TerminalCard from '@components/TerminalCard.astro';
 import { PGP_ARMORED_KEY } from '@/data/pgp';
 import {
   formatPageTitle,
+  NO_REPLY_PGP_KEY,
   PGP_KEY,
   SITE,
   SSH_KEYS,
@@ -52,6 +53,11 @@ const wellKnownEndpoints: {
     displayValue: PGP_KEY.daneRecord,
     description: `RFC 7929 OPENPGPKEY DNS record on Cloudflare DNS (DNSSEC-signed) for ${PGP_KEY.email}.`,
     external: true,
+  },
+  {
+    label: 'Automated No-Reply OpenPGP Key (ECC)',
+    path: NO_REPLY_PGP_KEY.ascPath,
+    description: `${NO_REPLY_PGP_KEY.algorithm} signing key for automated contact confirmations from ${NO_REPLY_PGP_KEY.email} (Fingerprint: ${NO_REPLY_PGP_KEY.formattedFingerprint}, also published via WKD & DNSSEC DANE).`,
   },
   {
     label: 'SSH Authorized Keys',

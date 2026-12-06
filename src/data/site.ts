@@ -71,6 +71,22 @@ export const PGP_KEY: PgpKeyInfo = {
   githubGpgUrl: 'https://github.com/xosupernova.gpg',
 };
 
+export const NO_REPLY_PGP_KEY = {
+  uid: 'n0va.dev No-Reply <no-reply@n0va.dev>',
+  email: 'no-reply@n0va.dev',
+  fingerprint: 'A5953D971309871D04025D21580E9120E3D2980D',
+  formattedFingerprint: 'A595 3D97 1309 871D 0402 5D21 580E 9120 E3D2 980D',
+  keyId: '580E9120E3D2980D',
+  algorithm: 'Ed25519 (ECC, Automated Sign-Only)',
+  created: '2026-12-06',
+  expires: '2029-12-05',
+  ascPath: '/no-reply.asc',
+  wkdHash: 'ojkpngdekmbg387u4pb7s4157bttx9ij',
+  wkdPath: '/.well-known/openpgpkey/hu/ojkpngdekmbg387u4pb7s4157bttx9ij',
+  daneRecord:
+    '510d274da7bff02360795ca9908bb0c97f79952a3901139aad5a47c6._openpgpkey.n0va.dev',
+} as const;
+
 export interface SshKeyInfo {
   label: string;
   usage: 'Git Signing' | 'Authentication';

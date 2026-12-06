@@ -2,6 +2,12 @@ import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { z } from 'astro/zod';
 import { sendSmtpEmail } from '@/lib/smtp';
+import {
+  loadSigningKey,
+  lookupOpenPgpKey,
+  prepareOpenPgpMime,
+  type OpenPgpKeySource,
+} from '@/lib/openpgp';
 
 export const prerender = false;
 
@@ -137,6 +143,92 @@ function buildContactEmailBodies(params: {
   return { text, html };
 }
 
+function buildConfirmationEmailBodies(params: {
+  name: string;
+  submittedAt: string;
+  fromEmail: string;
+  replyEmail: string;
+  openpgpNote?: string;
+}): { text: string; html: string } {
+  const { name, submittedAt, fromEmail, replyEmail, openpgpNote } = params;
+
+  const textLines = [
+    `Hi ${name},`,
+    '',
+    'Thanks for reaching out via n0va.dev! Your message has been received and I will get back to you as soon as I can.',
+    '',
+    `Received: ${submittedAt}`,
+    `Reply-To: ${replyEmail}`,
+    'OpenPGP Keys: https://n0va.dev/keys',
+    '',
+    `This is an automated confirmation from ${fromEmail}.`,
+    ...(openpgpNote ? [openpgpNote] : []),
+    '',
+    '— Nova Bowley',
+    'https://n0va.dev',
+  ];
+
+  const safeName = escapeHtml(name);
+  const safeSent = escapeHtml(submittedAt);
+  const safeFrom = escapeHtml(fromEmail);
+  const safeReply = escapeHtml(replyEmail);
+  const safeNote = openpgpNote ? escapeHtml(openpgpNote) : '';
+
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#09090b;color:#f4f4f5;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;">
+    <div style="max-width:600px;margin:0 auto;border:1px solid #27272a;border-radius:14px;background:#111115;overflow:hidden;">
+      <div style="padding:14px 20px;border-bottom:1px solid #27272a;background:#18181d;font-size:12px;color:#a1a1aa;">
+        n0va.dev &mdash; Message Received
+      </div>
+      <div style="padding:22px 20px;font-size:14px;line-height:1.65;">
+        <p style="margin:0 0 14px;color:#ffffff;font-size:15px;">Hi ${safeName},</p>
+        <p style="margin:0 0 16px;color:#e4e4e7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+          Thanks for reaching out via <a href="https://n0va.dev" style="color:#818cf8;text-decoration:none;">n0va.dev</a>! Your message has been received and I&rsquo;ll get back to you as soon as I can.
+        </p>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:12px;">
+          <tr>
+            <td style="padding:4px 12px 4px 0;color:#818cf8;font-weight:600;width:88px;">Received</td>
+            <td style="padding:4px 0;color:#a1a1aa;">${safeSent}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 12px 4px 0;color:#818cf8;font-weight:600;">Reply To</td>
+            <td style="padding:4px 0;color:#e4e4e7;"><a href="mailto:${safeReply}" style="color:#818cf8;">${safeReply}</a></td>
+          </tr>
+          <tr>
+            <td style="padding:4px 12px 4px 0;color:#818cf8;font-weight:600;">PGP Keys</td>
+            <td style="padding:4px 0;color:#e4e4e7;"><a href="https://n0va.dev/keys" style="color:#818cf8;">https://n0va.dev/keys</a></td>
+          </tr>
+        </table>
+        <div style="padding-top:14px;border-top:1px solid #27272a;font-size:11px;color:#71717a;line-height:1.6;">
+          <div>Automated confirmation from ${safeFrom}. Please reply to ${safeReply} if you need to add anything.</div>
+          ${safeNote ? `<div style="margin-top:6px;color:#34d399;">${safeNote}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>`;
+
+  return { text: textLines.join('\n'), html };
+}
+
+function formatOpenPgpNote(
+  fromEmail: string,
+  hasSigningKey: boolean,
+  recipientSource: OpenPgpKeySource | null,
+): string | undefined {
+  if (hasSigningKey && recipientSource) {
+    return `Signed with OpenPGP (${fromEmail}) and end-to-end encrypted with your public key via ${recipientSource}.`;
+  }
+  if (recipientSource) {
+    return `End-to-end encrypted with your OpenPGP public key via ${recipientSource}.`;
+  }
+  if (hasSigningKey) {
+    return `Cryptographically signed with OpenPGP (${fromEmail}).`;
+  }
+  return undefined;
+}
+
 export const POST: APIRoute = async ({ request }) => {
   const ip = getClientIp(request);
 
@@ -162,7 +254,8 @@ export const POST: APIRoute = async ({ request }) => {
   const turnstileToken =
     parsed.data['cf-turnstile-response'] ?? parsed.data.turnstileToken;
 
-  if (env.TURNSTILE_SECRET) {
+  const turnstileSecret = env.TURNSTILE_SECRET?.trim();
+  if (turnstileSecret) {
     const expectedHostnames = new Set(
       (env.TURNSTILE_HOSTNAMES ?? '')
         .split(',')
@@ -197,7 +290,7 @@ export const POST: APIRoute = async ({ request }) => {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           signal: AbortSignal.timeout(10_000),
           body: new URLSearchParams({
-            secret: env.TURNSTILE_SECRET,
+            secret: turnstileSecret,
             response: turnstileToken,
             remoteip: ip,
           }),
@@ -205,6 +298,10 @@ export const POST: APIRoute = async ({ request }) => {
       );
 
       if (!verifyRes.ok) {
+        console.warn(
+          '[contact] Turnstile siteverify HTTP error:',
+          verifyRes.status,
+        );
         return Response.json(
           { error: 'Turnstile verification failed' },
           { status: 403 },
@@ -217,7 +314,11 @@ export const POST: APIRoute = async ({ request }) => {
         hostname?: string;
         'error-codes'?: string[];
       } | null;
-    } catch {
+    } catch (err) {
+      console.warn(
+        '[contact] Turnstile siteverify exception:',
+        err instanceof Error ? err.message : String(err),
+      );
       return Response.json(
         { error: 'Turnstile verification failed' },
         { status: 403 },
@@ -230,6 +331,12 @@ export const POST: APIRoute = async ({ request }) => {
       verifyData.action !== TURNSTILE_EXPECTED_ACTION ||
       !expectedHostnames.has(verifiedHostname)
     ) {
+      console.warn('[contact] Turnstile rejected:', {
+        success: verifyData?.success ?? false,
+        action: verifyData?.action ?? null,
+        hostname: verifiedHostname || null,
+        codes: verifyData?.['error-codes'] ?? [],
+      });
       return Response.json(
         {
           error: 'Turnstile verification failed',
@@ -388,6 +495,90 @@ export const POST: APIRoute = async ({ request }) => {
       { error: 'Failed to deliver contact message' },
       { status: 502 },
     );
+  }
+
+  // Best-effort visitor confirmation email from the no-reply alias with
+  // OpenPGP signing and opportunistic WKD/keyserver encryption.
+  if (smtpEnabled && smtpHost && smtpUser && smtpPass) {
+    const parsedPort = Number(env.SMTP_PORT || '465');
+    const port =
+      Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 465;
+    const replyEmail = env.CONTACT_TO_EMAIL || 'im@n0va.dev';
+    const fromEmail = env.CONTACT_FROM_EMAIL || smtpUser;
+
+    if (email.toLowerCase() !== fromEmail.toLowerCase()) {
+      try {
+        const privateKeyArmored = env.NO_REPLY_PGP_PRIVATE_KEY?.trim();
+        const passphrase = env.NO_REPLY_PGP_PASSPHRASE?.trim();
+
+        const [signingKey, recipientLookup] = await Promise.all([
+          privateKeyArmored
+            ? loadSigningKey(privateKeyArmored, passphrase).catch((err) => {
+                console.warn(
+                  '[contact] Failed to load NO_REPLY_PGP_PRIVATE_KEY:',
+                  err instanceof Error ? err.message : String(err),
+                );
+                return null;
+              })
+            : Promise.resolve(null),
+          lookupOpenPgpKey(email),
+        ]);
+
+        const openpgpNote = formatOpenPgpNote(
+          fromEmail,
+          Boolean(signingKey),
+          recipientLookup?.source ?? null,
+        );
+        const { text, html } = buildConfirmationEmailBodies({
+          name,
+          submittedAt,
+          fromEmail,
+          replyEmail,
+          openpgpNote,
+        });
+
+        const mime = await prepareOpenPgpMime({
+          text,
+          html,
+          recipientKey: recipientLookup?.key ?? null,
+          signingKey,
+        });
+
+        await sendSmtpEmail(
+          {
+            host: smtpHost,
+            port,
+            user: smtpUser,
+            pass: smtpPass,
+            ehloDomain: 'n0va.dev',
+          },
+          {
+            from: fromEmail,
+            fromName: 'Nova Bowley',
+            to: email,
+            replyTo: replyEmail,
+            replyToName: 'Nova Bowley',
+            subject: 'Thanks for reaching out — n0va.dev',
+            text,
+            html,
+            extraHeaders: {
+              'Auto-Submitted': 'auto-replied',
+              'X-Auto-Response-Suppress': 'All',
+              Precedence: 'bulk',
+            },
+            rawMime: {
+              contentType: mime.contentType,
+              body: mime.body,
+            },
+          },
+        );
+      } catch (err) {
+        console.warn(
+          '[contact] Confirmation email failed:',
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+    }
   }
 
   return Response.json({ ok: true });

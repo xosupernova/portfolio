@@ -12,5 +12,7 @@ declare namespace Cloudflare {
     SMTP_USER?: string;
     SMTP_PASS?: string;
     CONTACT_FROM_EMAIL?: string;
+    NO_REPLY_PGP_PRIVATE_KEY?: string;
+    NO_REPLY_PGP_PASSPHRASE?: string;
   }
 }

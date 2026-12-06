@@ -18,6 +18,11 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  extraHeaders?: Record<string, string>;
+  rawMime?: {
+    contentType: string;
+    body: string;
+  };
 }
 
 interface SmtpResponse {
@@ -68,25 +73,14 @@ function formatMailbox(email: string, name?: string): string {
   return `${encodedName} <${cleanEmail}>`;
 }
 
-export function buildMimeMessage(msg: EmailMessage, domain: string): string {
+export function buildAlternativeMimeEntity(
+  text: string,
+  html: string,
+): { contentType: string; body: string; entity: string } {
   const boundary = `----=_Part_${crypto.randomUUID().replace(/-/g, '')}`;
-  const messageId = `<${crypto.randomUUID()}@${sanitizeHeader(domain)}>`;
-
-  const headers = [
-    `Date: ${new Date().toUTCString()}`,
-    `Message-ID: ${messageId}`,
-    `From: ${formatMailbox(msg.from, msg.fromName)}`,
-    `To: ${formatMailbox(msg.to)}`,
-    ...(msg.replyTo
-      ? [`Reply-To: ${formatMailbox(msg.replyTo, msg.replyToName)}`]
-      : []),
-    `Subject: ${encodeHeaderWord(msg.subject)}`,
-    'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-  ];
-
-  const textBody = wrapBase64(toBase64Utf8(msg.text));
-  const htmlBody = wrapBase64(toBase64Utf8(msg.html));
+  const contentType = `multipart/alternative; boundary="${boundary}"`;
+  const textBody = wrapBase64(toBase64Utf8(text));
+  const htmlBody = wrapBase64(toBase64Utf8(html));
 
   const body = [
     `--${boundary}`,
@@ -104,7 +98,40 @@ export function buildMimeMessage(msg: EmailMessage, domain: string): string {
     `--${boundary}--`,
   ].join('\r\n');
 
-  const raw = `${headers.join('\r\n')}\r\n\r\n${body}`;
+  return {
+    contentType,
+    body,
+    entity: `Content-Type: ${contentType}\r\n\r\n${body}`,
+  };
+}
+
+export function buildMimeMessage(msg: EmailMessage, domain: string): string {
+  const messageId = `<${crypto.randomUUID()}@${sanitizeHeader(domain)}>`;
+  const mime = msg.rawMime ?? buildAlternativeMimeEntity(msg.text, msg.html);
+
+  const extraHeaderLines = Object.entries(msg.extraHeaders ?? {})
+    .map(([name, value]) => {
+      const cleanName = sanitizeHeader(name).replace(/[^A-Za-z0-9-]/g, '');
+      const cleanValue = sanitizeHeader(value);
+      return cleanName && cleanValue ? `${cleanName}: ${cleanValue}` : '';
+    })
+    .filter(Boolean);
+
+  const headers = [
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: ${messageId}`,
+    `From: ${formatMailbox(msg.from, msg.fromName)}`,
+    `To: ${formatMailbox(msg.to)}`,
+    ...(msg.replyTo
+      ? [`Reply-To: ${formatMailbox(msg.replyTo, msg.replyToName)}`]
+      : []),
+    `Subject: ${encodeHeaderWord(msg.subject)}`,
+    'MIME-Version: 1.0',
+    ...extraHeaderLines,
+    `Content-Type: ${mime.contentType}`,
+  ];
+
+  const raw = `${headers.join('\r\n')}\r\n\r\n${mime.body}`;
   // Defensively dot-stuff per RFC 5321 Section 4.5.2
   return raw.replace(/(^|\r\n)\./g, '$1..');
 }

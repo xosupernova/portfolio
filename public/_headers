@@ -27,6 +27,11 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
 
+/no-reply.asc
+  Content-Type: application/pgp-keys; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
 /ssh.keys
   Content-Type: text/plain; charset=utf-8
   Access-Control-Allow-Origin: *

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as openpgp from 'openpgp';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { APIContext } from 'astro';
 import { createMemoryKv, resetMockEnv } from '../mocks/cloudflare-workers';
 
@@ -23,6 +24,10 @@ const VALID_PAYLOAD = {
 };
 
 describe('POST /api/contact', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     vi.resetModules();
     resetMockEnv({
@@ -225,5 +230,93 @@ describe('POST /api/contact', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(consoleErr).toHaveBeenCalled();
+  });
+
+  it('sends from no-reply alias and delivers a signed+encrypted confirmation when visitor has a WKD key', async () => {
+    const sender = await openpgp.generateKey({
+      type: 'ecc',
+      curve: 'ed25519Legacy',
+      userIDs: [{ name: 'n0va.dev No-Reply', email: 'no-reply@n0va.dev' }],
+      format: 'armored',
+    });
+    const visitor = await openpgp.generateKey({
+      type: 'ecc',
+      curve: 'curve25519Legacy',
+      userIDs: [{ name: 'Alice', email: 'alice@proton.me' }],
+      format: 'armored',
+    });
+    const visitorPubBinary = (
+      await openpgp.readKey({ armoredKey: visitor.publicKey })
+    ).write();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('https://proton.me/.well-known/openpgpkey/hu/')) {
+        return new Response(new Uint8Array(visitorPubBinary), { status: 200 });
+      }
+      return new Response('Not Found', { status: 404 });
+    });
+
+    const { createMockSmtpSocket, setMockSocketConnect } =
+      await import('../mocks/cloudflare-sockets');
+    const smtpSessions: string[][] = [];
+    setMockSocketConnect(() => {
+      const writes: string[] = [];
+      smtpSessions.push(writes);
+      return createMockSmtpSocket(
+        [
+          '220 smtp.example.com ESMTP\r\n',
+          '250-smtp.example.com\r\n250 AUTH PLAIN LOGIN\r\n',
+          '235 2.7.0 Authentication successful\r\n',
+          '250 2.1.0 Ok\r\n',
+          '250 2.1.5 Ok\r\n',
+          '354 End data with <CR><LF>.<CR><LF>\r\n',
+          '250 2.0.0 Ok: queued\r\n',
+          '221 2.0.0 Bye\r\n',
+        ],
+        writes,
+      );
+    });
+
+    resetMockEnv({
+      RATE_LIMIT_KV: createMemoryKv(),
+      DISCORD_WEBHOOK: undefined,
+      FLUXER_WEBHOOK: undefined,
+      TURNSTILE_SECRET: undefined,
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_PORT: '465',
+      SMTP_USER: 'im@n0va.dev',
+      SMTP_PASS: 'test-smtp-pass',
+      CONTACT_TO_EMAIL: 'im@n0va.dev',
+      CONTACT_FROM_EMAIL: 'no-reply@n0va.dev',
+      NO_REPLY_PGP_PRIVATE_KEY: sender.privateKey,
+    });
+
+    const { POST } = await import('@/pages/api/contact');
+    const res = await POST(
+      makePost(
+        {
+          ...VALID_PAYLOAD,
+          name: 'Alice',
+          email: 'alice@proton.me',
+        },
+        '203.0.113.105',
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(smtpSessions).toHaveLength(2);
+
+    // Session 1: notification email to Nova from no-reply@n0va.dev
+    expect(smtpSessions[0]).toContain('MAIL FROM:<no-reply@n0va.dev>\r\n');
+    expect(smtpSessions[0]).toContain('RCPT TO:<im@n0va.dev>\r\n');
+
+    // Session 2: signed+encrypted confirmation email to Alice from no-reply@n0va.dev
+    expect(smtpSessions[1]).toContain('MAIL FROM:<no-reply@n0va.dev>\r\n');
+    expect(smtpSessions[1]).toContain('RCPT TO:<alice@proton.me>\r\n');
+    const confirmData = smtpSessions[1]![5]!;
+    expect(confirmData).toContain('Reply-To: "Nova Bowley" <im@n0va.dev>\r\n');
+    expect(confirmData).toContain('Auto-Submitted: auto-replied\r\n');
+    expect(confirmData).toContain('multipart/encrypted');
+    expect(confirmData).toContain('-----BEGIN PGP MESSAGE-----');
   });
 });
