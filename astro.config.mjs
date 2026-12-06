@@ -30,7 +30,7 @@ export default defineConfig({
         "object-src 'none'",
         "img-src 'self' https://i.scdn.co https://opengraph.githubassets.com https://http.dog https://i.redd.it https://preview.redd.it https://i.imgur.com data:",
         "font-src 'self'",
-        "connect-src 'self' https://challenges.cloudflare.com https://www.reddit.com",
+        "connect-src 'self' https://challenges.cloudflare.com",
         'frame-src https://challenges.cloudflare.com',
         "form-action 'self'",
         "require-trusted-types-for 'script'",
@@ -41,7 +41,12 @@ export default defineConfig({
   adapter: cloudflare({
     imageService: 'compile',
   }),
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) => !/\/(404|500)\/?$/.test(page),
+    }),
+  ],
   vite: {
     plugins: [tailwindcss()],
   },

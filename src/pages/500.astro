@@ -1,0 +1,43 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import ErrorPage from '@components/ErrorPage.astro';
+import { formatPageTitle } from '@/data/site';
+
+export const prerender = false;
+
+interface Props {
+  error?: unknown;
+}
+
+const { error } = Astro.props;
+if (error) {
+  console.error(
+    '[500]',
+    error instanceof Error ? error.message : String(error),
+  );
+}
+
+Astro.response.status = 500;
+const rayId = Astro.request.headers.get('cf-ray');
+---
+
+<BaseLayout
+  title={formatPageTitle('500')}
+  description="Something went wrong on n0va.dev"
+  ogImage="/img/meta/index.png"
+  noindex
+>
+  <ErrorPage
+    status={500}
+    codeLabel="Internal Server Error"
+    shellCommand="journalctl -u worker --since now"
+    shellError="worker: unhandled runtime fault on:"
+    summary="Something tripped on the edge worker while handling that request. Try again in a moment — or enjoy a British meme in the meantime."
+    hint="If this keeps happening, drop a note on /contact (include the CF-Ray ID if shown above)."
+    accent="rose"
+    showRequestedPath
+    showRetry
+    showMeme
+    rayId={rayId}
+  />
+</BaseLayout>

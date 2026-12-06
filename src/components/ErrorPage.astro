@@ -1,0 +1,341 @@
+---
+import Icon from '@components/Icon.astro';
+import TerminalCard from '@components/TerminalCard.astro';
+
+interface Props {
+  status: number;
+  codeLabel: string;
+  shellCommand: string;
+  shellError: string;
+  summary: string;
+  hint?: string;
+  accent?: 'indigo' | 'rose';
+  showRequestedPath?: boolean;
+  showRetry?: boolean;
+  showMeme?: boolean;
+  rayId?: string | null;
+}
+
+const {
+  status,
+  codeLabel,
+  shellCommand,
+  shellError,
+  summary,
+  hint,
+  accent = 'indigo',
+  showRequestedPath = false,
+  showRetry = false,
+  showMeme = false,
+  rayId = null,
+} = Astro.props;
+
+const glowClass =
+  accent === 'rose'
+    ? 'bg-[radial-gradient(ellipse_at_top,rgba(244,63,94,0.16),transparent_65%)]'
+    : 'bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.16),transparent_65%)]';
+
+const badgeClass =
+  accent === 'rose'
+    ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400'
+    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
+
+const dotClass = accent === 'rose' ? 'bg-rose-500' : 'bg-amber-400';
+
+const accentTextClass =
+  accent === 'rose'
+    ? 'text-rose-600 dark:text-rose-400'
+    : 'text-indigo-600 dark:text-indigo-400';
+
+const fallbackDogUrl = `https://http.dog/${status}.jpg`;
+---
+
+<div class="relative overflow-hidden">
+  <div
+    class:list={[
+      'pointer-events-none absolute inset-x-0 top-0 -z-10 h-112',
+      glowClass,
+    ]}
+  ></div>
+
+  <div class="mx-auto max-w-4xl space-y-10 px-6 pt-12 pb-16">
+    <div class="space-y-3 text-center">
+      <button
+        type="button"
+        data-open-shell
+        title="Open interactive terminal (` or Ctrl+K)"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 font-mono text-xs text-neutral-700 backdrop-blur transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/50 dark:hover:text-indigo-300"
+      >
+        <span class:list={['size-2 rounded-full', dotClass]}></span>
+        <span>{`nova@n0va.dev:~$ ./nova.sh --status ${status}`}</span>
+      </button>
+
+      <h1 class="text-4xl font-extrabold tracking-tight md:text-6xl">
+        <span class={accentTextClass}>{status}</span> <span>{codeLabel}</span>
+      </h1>
+
+      <p class="mx-auto max-w-xl text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
+        {summary}
+      </p>
+    </div>
+
+    <TerminalCard title={`error-${status}.sh — zsh`}>
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="flex items-center gap-2 text-xs opacity-70">
+            <span class="text-emerald-600 dark:text-emerald-400">$</span>
+            <span>{shellCommand}</span>
+          </p>
+          <span
+            class:list={[
+              'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+              badgeClass,
+            ]}
+          >
+            {`HTTP ${status} · ${codeLabel}`}
+          </span>
+        </div>
+
+        <div class="space-y-2 rounded-xl border border-black/10 bg-black/3 p-4 text-xs dark:border-white/10 dark:bg-white/4">
+          <p class="break-all text-rose-600 dark:text-rose-400">
+            <span>{shellError}</span>
+            {showRequestedPath && (
+              <span
+                data-error-path
+                class="ml-1 font-semibold text-black dark:text-white"
+              >
+                {Astro.url.pathname}
+              </span>
+            )}
+          </p>
+          {hint && (
+            <p class="font-sans text-xs leading-relaxed text-neutral-700 dark:text-neutral-300">
+              {hint}
+            </p>
+          )}
+          {rayId && (
+            <p class="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400">
+                CF-Ray:
+              </span>{' '}
+              <code>{rayId}</code>
+            </p>
+          )}
+        </div>
+
+        {showMeme && (
+          <div class="space-y-3 border-t border-black/10 pt-5 dark:border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="flex items-center gap-2 text-xs opacity-70">
+                <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                <span>curl -s r/GreatBritishMemes</span>
+              </p>
+              <button
+                type="button"
+                data-meme-next
+                class="hidden cursor-pointer items-center gap-1.5 rounded-lg border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+              >
+                <span>Another meme</span>
+              </button>
+            </div>
+
+            <div
+              data-meme-container
+              data-fallback-dog={fallbackDogUrl}
+              data-status-code={String(status)}
+              class="flex min-h-60 w-full flex-col items-center justify-center rounded-xl border border-black/10 bg-black/3 p-4 text-center dark:border-white/10 dark:bg-white/3"
+            >
+              <div class="h-56 w-full max-w-md animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-800"></div>
+            </div>
+
+            <p
+              data-meme-caption
+              class="text-center text-xs text-neutral-600 dark:text-neutral-400"
+            >
+              Fetching a British meme while we locate that route...
+            </p>
+          </div>
+        )}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-5 dark:border-white/10">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a
+              href="/"
+              class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            >
+              <Icon name="line-md:home" class="size-4" />
+              <span>cd ~</span>
+            </a>
+
+            {showRetry && (
+              <button
+                type="button"
+                data-error-retry
+                class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <span>Retry</span>
+              </button>
+            )}
+
+            <a
+              href="/projects"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:folder" class="size-4" />
+              <span>cd /projects</span>
+            </a>
+
+            <a
+              href="/about"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:account" class="size-4" />
+              <span>cat /about</span>
+            </a>
+
+            <a
+              href="/keys"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:security" class="size-4" />
+              <span>/keys</span>
+            </a>
+
+            <a
+              href="/contact"
+              class="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              <Icon name="line-md:phone" class="size-4" />
+              <span>./contact.sh</span>
+            </a>
+          </div>
+
+          <button
+            type="button"
+            data-open-shell
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-black/10 bg-white/75 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-indigo-500/40 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-indigo-400/40 dark:hover:text-indigo-300"
+          >
+            <span aria-hidden="true">&gt;_</span>
+            <span>Open Shell</span>
+          </button>
+        </div>
+      </div>
+    </TerminalCard>
+  </div>
+</div>
+
+<script>
+  interface MemeItem {
+    title: string;
+    url: string;
+    permalink: string;
+  }
+
+  const pathEl = document.querySelector<HTMLElement>('[data-error-path]');
+  if (pathEl && window.location.pathname) {
+    pathEl.textContent = `${window.location.pathname}${window.location.search}`;
+  }
+
+  const retryBtn =
+    document.querySelector<HTMLButtonElement>('[data-error-retry]');
+  retryBtn?.addEventListener('click', () => {
+    window.location.reload();
+  });
+
+  const container = document.querySelector<HTMLElement>(
+    '[data-meme-container]',
+  );
+  const caption = document.querySelector<HTMLElement>('[data-meme-caption]');
+  const nextBtn = document.querySelector<HTMLButtonElement>('[data-meme-next]');
+
+  if (container) {
+    const fallbackDogUrl =
+      container.dataset.fallbackDog || 'https://http.dog/404.jpg';
+    const statusCode = container.dataset.statusCode || '404';
+
+    const showDogFallback = () => {
+      container.textContent = '';
+      const img = document.createElement('img');
+      img.src = fallbackDogUrl;
+      img.alt = `HTTP ${statusCode} Dog`;
+      img.className = 'mx-auto max-h-80 w-auto rounded-lg shadow';
+      container.appendChild(img);
+      if (caption) {
+        caption.textContent = `Even the HTTP ${statusCode} dog couldn't fix this one.`;
+      }
+    };
+
+    let memePool: MemeItem[] = [];
+    let currentIdx = -1;
+
+    const renderMeme = (pick: MemeItem) => {
+      container.textContent = '';
+
+      const link = document.createElement('a');
+      link.href = pick.permalink;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'group flex flex-col items-center gap-2.5';
+
+      const img = document.createElement('img');
+      img.src = pick.url;
+      img.alt = pick.title;
+      img.loading = 'lazy';
+      img.className =
+        'mx-auto max-h-96 w-auto rounded-lg shadow transition-transform duration-200 group-hover:scale-[1.01]';
+      img.addEventListener('error', showDogFallback);
+
+      const titleEl = document.createElement('p');
+      titleEl.className =
+        'max-w-md font-sans text-xs font-medium text-neutral-700 group-hover:text-indigo-600 dark:text-neutral-300 dark:group-hover:text-indigo-400';
+      titleEl.textContent = pick.title;
+
+      link.appendChild(img);
+      link.appendChild(titleEl);
+      container.appendChild(link);
+
+      if (caption) {
+        caption.textContent =
+          'At least the meme made it here (r/GreatBritishMemes).';
+      }
+    };
+
+    const showRandomMeme = () => {
+      if (memePool.length === 0) {
+        showDogFallback();
+        return;
+      }
+      let nextIdx = Math.floor(Math.random() * memePool.length);
+      if (memePool.length > 1 && nextIdx === currentIdx) {
+        nextIdx = (nextIdx + 1) % memePool.length;
+      }
+      currentIdx = nextIdx;
+      renderMeme(memePool[currentIdx]);
+    };
+
+    nextBtn?.addEventListener('click', showRandomMeme);
+
+    fetch('/api/meme', { headers: { Accept: 'application/json' } })
+      .then((res) =>
+        res.ok
+          ? (res.json() as Promise<{ memes?: MemeItem[] }>)
+          : Promise.reject(new Error('HTTP')),
+      )
+      .then((json) => {
+        memePool = (json.memes ?? []).filter((m) => Boolean(m?.url));
+
+        if (memePool.length === 0) {
+          showDogFallback();
+          return;
+        }
+
+        if (nextBtn && memePool.length > 1) {
+          nextBtn.classList.remove('hidden');
+          nextBtn.classList.add('inline-flex');
+        }
+
+        showRandomMeme();
+      })
+      .catch(showDogFallback);
+  }
+</script>

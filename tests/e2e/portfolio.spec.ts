@@ -259,3 +259,95 @@ test.describe('Mobile navigation drawer', () => {
     await expect(drawer).toBeHidden();
   });
 });
+
+test.describe('Error pages (404 & 500)', () => {
+  test('renders custom terminal 404 page with noindex, requested path, and dog fallback', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.route('**/api/meme', (req) =>
+      req.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ memes: [] }),
+      }),
+    );
+    await page.route('https://http.dog/**', (req) =>
+      req.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>',
+      }),
+    );
+
+    const response = await page.goto('/this-route-does-not-exist-404');
+    expect(response?.status()).toBe(404);
+    await expect(page.locator('main h1')).toContainText(/404\s+Not Found/i);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+    await expect(page.locator('[data-error-path]')).toHaveText(
+      '/this-route-does-not-exist-404',
+    );
+    await expect(
+      page.locator('[data-meme-container] img[alt="HTTP 404 Dog"]'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'cd ~' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('renders custom terminal 500 page with noindex, live meme, shuffle button, and retry', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.route('**/api/meme', (req) =>
+      req.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          memes: [
+            {
+              title: 'Tesco meal deal',
+              url: 'https://i.redd.it/tesco.png',
+              permalink: 'https://redd.it/tesco',
+            },
+            {
+              title: 'Greggs steak bake',
+              url: 'https://i.redd.it/greggs.png',
+              permalink: 'https://redd.it/greggs',
+            },
+          ],
+        }),
+      }),
+    );
+    await page.route('https://i.redd.it/**', (req) =>
+      req.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>',
+      }),
+    );
+
+    const response = await page.goto('/500');
+    expect(response?.status()).toBe(500);
+    await expect(page.locator('main h1')).toContainText(
+      /500\s+Internal Server Error/i,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+    await expect(page.locator('[data-error-retry]')).toBeVisible();
+    await expect(page.locator('[data-meme-next]')).toBeVisible();
+    await expect(page.locator('[data-meme-container] img')).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+});
