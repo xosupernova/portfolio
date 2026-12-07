@@ -9,6 +9,7 @@ import {
   ABOUT_HIGHLIGHTS,
   ABOUT_SPECS,
   formatPageTitle,
+  HARDWARE_SPECS,
   SITE,
   SKILL_GROUPS,
   SOCIALS,
@@ -230,6 +231,71 @@ const paletteSwatches = [
                   </li>
                 ))}
               </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="space-y-6">
+        <div class="space-y-1">
+          <p class="font-mono text-xs text-indigo-600 dark:text-indigo-400">
+            $ fastfetch --all
+          </p>
+          <h2 class="text-2xl font-bold tracking-tight md:text-3xl">
+            Hardware &amp; Homelab
+          </h2>
+        </div>
+
+        <div
+          class:list={[
+            'grid grid-cols-1 gap-6',
+            HARDWARE_SPECS.length >= 3 ? 'lg:grid-cols-3' : 'md:grid-cols-2',
+          ]}
+        >
+          {HARDWARE_SPECS.map((machine) => (
+            <article class="flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/75 shadow-sm backdrop-blur transition hover:border-indigo-500/30 dark:border-white/10 dark:bg-neutral-950/65 dark:hover:border-indigo-400/30">
+              <div class="flex items-center justify-between gap-2 border-b border-black/10 bg-black/3 px-4 py-2.5 dark:border-white/10 dark:bg-white/4">
+                <div class="flex items-center gap-1.5" aria-hidden="true">
+                  <span class="size-2.5 rounded-full bg-rose-400/80"></span>
+                  <span class="size-2.5 rounded-full bg-amber-400/80"></span>
+                  <span class="size-2.5 rounded-full bg-emerald-400/80"></span>
+                </div>
+                <span class="font-mono text-[11px] text-neutral-600 dark:text-neutral-400">
+                  {machine.prompt}
+                </span>
+                <span class="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-indigo-700 dark:text-indigo-300">
+                  {machine.role}
+                </span>
+              </div>
+
+              <div class="flex flex-1 flex-col gap-4 p-5">
+                <div class="flex items-start gap-3">
+                  <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-black/10 bg-black/3 dark:border-white/10 dark:bg-white/4">
+                    <Icon name={machine.icon} class="text-2xl" />
+                  </span>
+                  <div class="min-w-0">
+                    <h3 class="font-mono text-base font-bold tracking-tight">
+                      {machine.hostname}
+                    </h3>
+                    <p class="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                      {machine.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <dl class="space-y-1.5 border-t border-black/10 pt-3.5 font-mono text-xs dark:border-white/10">
+                  {machine.specs.map((spec) => (
+                    <div class="flex min-w-0 items-baseline gap-2">
+                      <dt class="w-18 shrink-0 font-semibold text-indigo-600 dark:text-indigo-400">
+                        {`${spec.label}:`}
+                      </dt>
+                      <dd class="min-w-0 text-neutral-800 dark:text-neutral-200">
+                        {spec.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </article>
           ))}
         </div>

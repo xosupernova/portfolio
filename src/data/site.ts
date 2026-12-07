@@ -214,6 +214,61 @@ export const ABOUT_SPECS: { label: string; value: string }[] = [
   { label: 'Off-duty', value: 'Music on repeat · Dogs · Bluey' },
 ];
 
+export interface HardwareSpecRow {
+  label: string;
+  value: string;
+}
+
+export interface HardwareMachine {
+  role: 'Desktop' | 'Laptop' | 'Server';
+  hostname: string;
+  prompt: string;
+  icon: string;
+  summary: string;
+  specs: HardwareSpecRow[];
+}
+
+export const HARDWARE_SPECS: HardwareMachine[] = [
+  {
+    role: 'Desktop',
+    hostname: 'Alderaan',
+    prompt: 'Nova@Alderaan',
+    icon: 'devicon:windows11',
+    summary:
+      'Primary workstation for development, gaming, and daily multi-monitor workflow.',
+    specs: [
+      { label: 'OS', value: 'Windows 11 Pro (25H2) x86_64' },
+      { label: 'Board', value: 'MSI MS-7C37' },
+      { label: 'CPU', value: 'AMD Ryzen 9 5900X (12C / 24T @ 4.95 GHz)' },
+      { label: 'GPU', value: 'NVIDIA GeForce RTX 3070 (8 GB)' },
+      { label: 'Memory', value: '32 GB RAM' },
+      { label: 'Storage', value: '2 TB SSD (NTFS) + 1 TB SSD (ExFAT)' },
+      {
+        label: 'Displays',
+        value: '34" 3440×1440 @ 165 Hz + 27" 1920×1080 @ 60 Hz',
+      },
+      { label: 'Shell', value: 'PowerShell 7.7 · Windows Terminal' },
+    ],
+  },
+  {
+    role: 'Server',
+    hostname: 'endor',
+    prompt: 'nova@endor',
+    icon: 'devicon:rockylinux',
+    summary: 'Always-on homelab box running self-hosted services and storage.',
+    specs: [
+      { label: 'OS', value: 'Rocky Linux 10.3 (Red Quartz) x86_64' },
+      { label: 'Host', value: 'HP 285 G3 MT Business PC' },
+      { label: 'CPU', value: 'AMD Ryzen 3 2200G (4C @ 3.50 GHz)' },
+      { label: 'GPU', value: 'AMD Radeon Vega 8 (Integrated)' },
+      { label: 'Memory', value: '12 GB RAM (9.37 GiB usable, 2 GB iGPU)' },
+      { label: 'Storage', value: '250 GB OS/Home + 2 TB /data (XFS)' },
+      { label: 'Kernel', value: 'Linux 6.12 LTS' },
+      { label: 'Shell', value: 'zsh 5.9' },
+    ],
+  },
+];
+
 export const ABOUT_BIO: string[] = [
   "Hey, I'm Nova — a Systems Administrator and Web Developer focused on building reliable infrastructure, clean network setups, and fast web tooling to sit on top of them.",
   'Most of my time goes into running and hardening Linux servers, orchestrating containerized services with Docker and Portainer, managing pfSense firewalls and Nginx/Apache reverse proxies, and keeping visibility tight with Grafana and Sentry — backed by Cloudflare for DNS, edge routing, and Workers.',

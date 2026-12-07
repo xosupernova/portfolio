@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABOUT_FOCUS_AREAS,
+  HARDWARE_SPECS,
   NAV_ITEMS,
   POWERED_BY_VARIANTS,
   SKILL_GROUPS,
@@ -21,6 +22,7 @@ describe('renderIconSvg', () => {
     for (const item of NAV_ITEMS) iconNames.add(item.icon);
     for (const item of SOCIALS) iconNames.add(item.icon);
     for (const area of ABOUT_FOCUS_AREAS) iconNames.add(area.icon);
+    for (const machine of HARDWARE_SPECS) iconNames.add(machine.icon);
     for (const group of SKILL_GROUPS) {
       for (const skill of group.items) iconNames.add(skill.icon);
     }
