@@ -9,7 +9,11 @@ const currentYear = new Date().getFullYear();
   <div class="container mx-auto flex flex-col items-center justify-between gap-2.5 px-4 py-4 text-xs text-neutral-600 sm:flex-row dark:text-neutral-400">
     <span>{`© ${SITE.startYear} - ${currentYear} ${SITE.author}`}</span>
 
-    <div class="flex flex-wrap items-center justify-center gap-1.5">
+    <div
+      data-powered-by
+      title="Click for another"
+      class="flex min-h-5 cursor-pointer flex-wrap items-center justify-center gap-1.5 leading-5"
+    >
       <span>Powered by</span>
       {POWERED_BY_VARIANTS.map((parts, idx) => (
         <span
@@ -58,14 +62,69 @@ const currentYear = new Date().getFullYear();
 </footer>
 
 <script>
+  const STORAGE_KEY = 'n0va:powered-by-queue';
+  const LAST_KEY = 'n0va:powered-by-last';
+
+  const container = document.querySelector('[data-powered-by]');
   const poweredVariants = Array.from(
     document.querySelectorAll('[data-powered-by-variant]'),
   );
-  if (poweredVariants.length > 1) {
-    const pick = Math.floor(Math.random() * poweredVariants.length);
+
+  function shuffleIndices(count: number, avoidFirst?: number): number[] {
+    const arr = Array.from({ length: count }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    if (avoidFirst !== undefined && arr.length > 1 && arr[0] === avoidFirst) {
+      const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+      [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+    }
+    return arr;
+  }
+
+  function nextVariantIndex(count: number): number {
+    try {
+      const lastRaw = sessionStorage.getItem(LAST_KEY);
+      const last = lastRaw !== null ? Number(lastRaw) : undefined;
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      let queue: number[] = [];
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          queue = parsed.filter(
+            (n): n is number =>
+              typeof n === 'number' &&
+              Number.isInteger(n) &&
+              n >= 0 &&
+              n < count,
+          );
+        }
+      }
+
+      if (queue.length === 0) {
+        queue = shuffleIndices(count, last);
+      }
+
+      const next = queue.shift()!;
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(queue));
+      sessionStorage.setItem(LAST_KEY, String(next));
+      return next;
+    } catch {
+      return Math.floor(Math.random() * count);
+    }
+  }
+
+  function showNext() {
+    if (poweredVariants.length <= 1) return;
+    const pick = nextVariantIndex(poweredVariants.length);
     poweredVariants.forEach((el, idx) => {
       el.classList.toggle('hidden', idx !== pick);
       el.classList.toggle('inline-flex', idx === pick);
     });
   }
+
+  showNext();
+  container?.addEventListener('click', showNext);
 </script>
