@@ -1,9 +1,32 @@
 // @ts-check
+import { execSync } from 'node:child_process';
+import process from 'node:process';
 import cloudflare from '@astrojs/cloudflare';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+
+function resolveBuildCommitSha() {
+  const fromEnv =
+    process.env.WORKERS_CI_COMMIT_SHA ||
+    process.env.CF_PAGES_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    '';
+  if (/^[0-9a-f]{7,40}$/i.test(fromEnv.trim())) {
+    return fromEnv.trim();
+  }
+  try {
+    return execSync('git rev-parse HEAD', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+const buildCommitSha = resolveBuildCommitSha();
 
 // https://astro.build/config
 export default defineConfig({
@@ -49,5 +72,8 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      __BUILD_COMMIT_SHA__: JSON.stringify(buildCommitSha),
+    },
   },
 });
