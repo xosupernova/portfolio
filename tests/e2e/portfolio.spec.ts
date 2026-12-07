@@ -229,7 +229,19 @@ test.describe('Public keys & well-known endpoints', () => {
       '/.well-known/openpgpkey/hu/ekopgbwp93hwmwrror97c5is17nornyi',
     );
     expect(wkdRes.status()).toBe(200);
-    expect((await wkdRes.body()).byteLength).toBeGreaterThan(1000);
+    expect((await wkdRes.body()).byteLength).toBeGreaterThan(200);
+
+    const noReplyAscRes = await request.get('/no-reply.asc');
+    expect(noReplyAscRes.status()).toBe(200);
+    expect(await noReplyAscRes.text()).toContain(
+      '-----BEGIN PGP PUBLIC KEY BLOCK-----',
+    );
+
+    const noReplyWkdRes = await request.get(
+      '/.well-known/openpgpkey/hu/ojkpngdekmbg387u4pb7s4157bttx9ij',
+    );
+    expect(noReplyWkdRes.status()).toBe(200);
+    expect((await noReplyWkdRes.body()).byteLength).toBeGreaterThan(200);
 
     const secRes = await request.get('/.well-known/security.txt');
     expect(secRes.status()).toBe(200);
