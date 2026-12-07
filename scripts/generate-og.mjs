@@ -337,7 +337,7 @@ function buildOgTree({
                     color: '#ffffff',
                   },
                 },
-                'Nova Bowley',
+                'Nova Chaos',
               ),
               h(
                 'span',
@@ -442,7 +442,7 @@ async function main() {
       heading: "Nova's",
       accent: 'Projects',
       description:
-        'Open-source repositories, infrastructure tooling, boilerplates, and web apps built by Nova Bowley.',
+        'Open-source repositories, infrastructure tooling, boilerplates, and web apps built by Nova Chaos.',
       tags: ['open-source', 'astro', 'typescript', 'cloudflare'],
       routePath: '/projects',
     },

@@ -166,7 +166,7 @@ function buildConfirmationEmailBodies(params: {
     `This is an automated confirmation from ${fromEmail}.`,
     ...(openpgpNote ? [openpgpNote] : []),
     '',
-    '— Nova Bowley',
+    '— Nova Chaos',
     'https://n0va.dev',
   ];
 
@@ -564,10 +564,10 @@ export const POST: APIRoute = async ({ request }) => {
           },
           {
             from: fromEmail,
-            fromName: 'Nova Bowley',
+            fromName: 'Nova Chaos',
             to: email,
             replyTo: replyEmail,
-            replyToName: 'Nova Bowley',
+            replyToName: 'Nova Chaos',
             subject: 'Thanks for reaching out — n0va.dev',
             text,
             html,

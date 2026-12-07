@@ -1,11 +1,11 @@
 import { env } from 'cloudflare:workers';
 
 export const SITE = {
-  title: env.APP_TITLE || 'Nova Bowley',
+  title: env.APP_TITLE || 'Nova Chaos',
   shortTitle: env.APP_TITLE_SHORT || 'Nova',
-  author: env.APP_AUTHOR || 'Nova Bowley',
+  author: env.APP_AUTHOR || 'Nova Chaos',
   shortAuthor: env.APP_AUTHOR_SHORT || 'Nova',
-  description: env.APP_DESCRIPTION || 'Personal portfolio for Nova Bowley',
+  description: env.APP_DESCRIPTION || 'Personal portfolio for Nova Chaos',
   url: env.SITE_URL || 'https://n0va.dev',
   repoUrl: env.REPO_URL || 'https://github.com/xosupernova/portfolio',
   ogImage: env.OG_IMAGE || '/img/icon.webp',
@@ -206,7 +206,7 @@ export const ABOUT_HIGHLIGHTS = [
 ] as const;
 
 export const ABOUT_SPECS: { label: string; value: string }[] = [
-  { label: 'Name', value: 'Nova Bowley' },
+  { label: 'Name', value: 'Nova Chaos' },
   { label: 'Role', value: 'Systems Administrator & Web Developer' },
   { label: 'Infra', value: 'Linux · Docker · pfSense · Nginx · Grafana' },
   { label: 'Cloud', value: 'Cloudflare · Workers · DNS · CI/CD' },

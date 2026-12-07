@@ -333,7 +333,7 @@ describe('POST /api/contact', () => {
     expect(smtpSessions[1]).toContain('MAIL FROM:<no-reply@n0va.dev>\r\n');
     expect(smtpSessions[1]).toContain('RCPT TO:<alice@proton.me>\r\n');
     const confirmData = smtpSessions[1]![5]!;
-    expect(confirmData).toContain('Reply-To: "Nova Bowley" <im@n0va.dev>\r\n');
+    expect(confirmData).toContain('Reply-To: "Nova Chaos" <im@n0va.dev>\r\n');
     expect(confirmData).toContain('Auto-Submitted: auto-replied\r\n');
     expect(confirmData).toContain('multipart/encrypted');
     expect(confirmData).toContain('-----BEGIN PGP MESSAGE-----');

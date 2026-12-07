@@ -1,9 +1,9 @@
-# n0va.dev — Nova Bowley's Portfolio
+# n0va.dev — Nova Chaos's Portfolio
 
 [![CI Tests](https://github.com/xosupernova/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/xosupernova/portfolio/actions/workflows/ci.yml)
 [![Lighthouse CI](https://github.com/xosupernova/portfolio/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/xosupernova/portfolio/actions/workflows/lighthouse.yml)
 
-Personal portfolio for **Nova Bowley**, live at **[n0va.dev](https://n0va.dev)**. Built with **Astro 7**, **Tailwind CSS v4**, and **Cloudflare Workers**.
+Personal portfolio for **Nova Chaos**, live at **[n0va.dev](https://n0va.dev)**. Built with **Astro 7**, **Tailwind CSS v4**, and **Cloudflare Workers**.
 
 > Looking for the previous TanStack Start + React version? It is archived on the [`v1`](https://github.com/xosupernova/portfolio/tree/v1) branch (`v1-tanstack` tag).
 

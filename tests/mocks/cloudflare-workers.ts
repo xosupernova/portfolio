@@ -26,10 +26,10 @@ export function createMemoryKv(initial: Record<string, string> = {}): MemoryKv {
 }
 
 const BASE_ENV: Record<string, unknown> = {
-  APP_TITLE: 'Nova Bowley',
+  APP_TITLE: 'Nova Chaos',
   APP_TITLE_SHORT: 'Nova',
-  APP_DESCRIPTION: 'Personal portfolio for Nova Bowley',
-  APP_AUTHOR: 'Nova Bowley',
+  APP_DESCRIPTION: 'Personal portfolio for Nova Chaos',
+  APP_AUTHOR: 'Nova Chaos',
   APP_AUTHOR_SHORT: 'Nova',
   SITE_URL: 'https://n0va.dev',
   REPO_URL: 'https://github.com/xosupernova/portfolio',

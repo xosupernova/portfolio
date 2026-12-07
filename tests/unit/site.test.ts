@@ -9,10 +9,10 @@ import {
 
 describe('site data', () => {
   it('formats page titles cleanly for tabs, SEO, and Open Graph', () => {
-    expect(formatPageTitle('Home')).toBe('Nova Bowley — Portfolio');
-    expect(formatPageTitle()).toBe('Nova Bowley — Portfolio');
-    expect(formatPageTitle('About')).toBe('About — Nova Bowley');
-    expect(formatPageTitle('Projects')).toBe('Projects — Nova Bowley');
+    expect(formatPageTitle('Home')).toBe('Nova Chaos — Portfolio');
+    expect(formatPageTitle()).toBe('Nova Chaos — Portfolio');
+    expect(formatPageTitle('About')).toBe('About — Nova Chaos');
+    expect(formatPageTitle('Projects')).toBe('Projects — Nova Chaos');
   });
 
   it('has valid social URLs and navigation routes', () => {
