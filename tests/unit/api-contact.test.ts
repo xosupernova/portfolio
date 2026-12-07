@@ -146,6 +146,12 @@ describe('POST /api/contact', () => {
     expect(String(fetchMock.mock.calls[1]?.[0])).toContain(
       'discord.com/api/webhooks/test/secret',
     );
+    const discordBody = String(fetchMock.mock.calls[1]?.[1]?.body ?? '');
+    expect(discordBody).toContain(
+      'New contact submission — check encrypted email',
+    );
+    expect(discordBody).not.toContain(VALID_PAYLOAD.message);
+    expect(discordBody).not.toContain(VALID_PAYLOAD.email);
 
     const second = await POST(makePost(VALID_PAYLOAD, '203.0.113.42'));
     expect(second.status).toBe(429);
@@ -189,6 +195,12 @@ describe('POST /api/contact', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       'https://api.fluxer.app/webhooks/123456/secret-token',
     );
+    const fluxerBody = String(fetchMock.mock.calls[0]?.[1]?.body ?? '');
+    expect(fluxerBody).toContain(
+      'New contact submission — check encrypted email',
+    );
+    expect(fluxerBody).not.toContain(VALID_PAYLOAD.message);
+    expect(fluxerBody).not.toContain(VALID_PAYLOAD.email);
   });
 
   it('delivers via SMTP when configured without Discord', async () => {
@@ -306,9 +318,16 @@ describe('POST /api/contact', () => {
     expect(res.status).toBe(200);
     expect(smtpSessions).toHaveLength(2);
 
-    // Session 1: notification email to Nova from no-reply@n0va.dev
+    // Session 1: signed+encrypted notification email to Nova from no-reply@n0va.dev
     expect(smtpSessions[0]).toContain('MAIL FROM:<no-reply@n0va.dev>\r\n');
     expect(smtpSessions[0]).toContain('RCPT TO:<im@n0va.dev>\r\n');
+    const ownerData = smtpSessions[0]![5]!;
+    expect(ownerData).toContain(
+      'Subject: [n0va.dev] New encrypted contact submission\r\n',
+    );
+    expect(ownerData).toContain('multipart/encrypted');
+    expect(ownerData).toContain('-----BEGIN PGP MESSAGE-----');
+    expect(ownerData).not.toContain(VALID_PAYLOAD.message);
 
     // Session 2: signed+encrypted confirmation email to Alice from no-reply@n0va.dev
     expect(smtpSessions[1]).toContain('MAIL FROM:<no-reply@n0va.dev>\r\n');

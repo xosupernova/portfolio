@@ -24,6 +24,7 @@ const BLOCKED_SUFFIXES = [
 
 const encoder = new TextEncoder();
 const signingKeyCache = new Map<string, Promise<openpgp.PrivateKey>>();
+const publicKeyCache = new Map<string, Promise<openpgp.PublicKey>>();
 
 export type OpenPgpKeySource =
   'wkd-advanced' | 'wkd-direct' | 'keys.openpgp.org';
@@ -201,6 +202,27 @@ export async function lookupOpenPgpKey(
   }
 
   return null;
+}
+
+export async function loadPublicKey(
+  armoredPublicKey: string,
+): Promise<openpgp.PublicKey> {
+  const normalized = armoredPublicKey.trim();
+  const cached = publicKeyCache.get(normalized);
+  if (cached) return cached;
+
+  const promise = openpgp.readKey({ armoredKey: normalized });
+  if (publicKeyCache.size >= 4) {
+    publicKeyCache.clear();
+  }
+  publicKeyCache.set(normalized, promise);
+
+  try {
+    return await promise;
+  } catch (err) {
+    publicKeyCache.delete(normalized);
+    throw err;
+  }
 }
 
 export async function loadSigningKey(

@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { z } from 'astro/zod';
+import { PGP_ARMORED_KEY } from '@/data/pgp';
 import { sendSmtpEmail } from '@/lib/smtp';
 import {
+  loadPublicKey,
   loadSigningKey,
   lookupOpenPgpKey,
   prepareOpenPgpMime,
@@ -376,22 +378,11 @@ export const POST: APIRoute = async ({ request }) => {
   }[] = [];
 
   if (discordWebhook || fluxerWebhook) {
-    const trim = (str: string, max: number) =>
-      str.length > max ? `${str.slice(0, max - 3)}...` : str;
-    const safe = (str: string) => str.replace(/```/g, '\u200b```');
-
     const embed = {
       title: 'New Contact Message',
-      description: trim(safe(subject || 'No subject'), 200),
+      description: 'New contact submission — check encrypted email',
       color: 0x6366f1,
-      fields: [
-        { name: 'Name', value: trim(safe(name) || '—', 256), inline: true },
-        { name: 'Email', value: trim(safe(email) || '—', 256), inline: true },
-        { name: 'IP', value: ip, inline: true },
-        { name: '\u200b', value: '\u200b', inline: true },
-        { name: 'Message', value: trim(safe(message), 1900) || '—' },
-      ],
-      footer: { text: 'Portfolio Contact Form' },
+      footer: { text: 'Portfolio Contact Form · End-to-End Encrypted' },
       timestamp: submittedAt,
     };
 
@@ -435,6 +426,19 @@ export const POST: APIRoute = async ({ request }) => {
     }
   }
 
+  const privateKeyArmored = env.NO_REPLY_PGP_PRIVATE_KEY?.trim();
+  const passphrase = env.NO_REPLY_PGP_PASSPHRASE?.trim();
+  const signingKeyPromise =
+    smtpEnabled && privateKeyArmored
+      ? loadSigningKey(privateKeyArmored, passphrase).catch((err) => {
+          console.warn(
+            '[contact] Failed to load NO_REPLY_PGP_PRIVATE_KEY:',
+            err instanceof Error ? err.message : String(err),
+          );
+          return null;
+        })
+      : Promise.resolve(null);
+
   if (smtpEnabled && smtpHost && smtpUser && smtpPass) {
     const parsedPort = Number(env.SMTP_PORT || '465');
     const port =
@@ -452,25 +456,42 @@ export const POST: APIRoute = async ({ request }) => {
 
     tasks.push({
       channel: 'email',
-      run: sendSmtpEmail(
-        {
-          host: smtpHost,
-          port,
-          user: smtpUser,
-          pass: smtpPass,
-          ehloDomain: 'n0va.dev',
-        },
-        {
-          from,
-          fromName: 'n0va.dev Contact Form',
-          to,
-          replyTo: email,
-          replyToName: name,
-          subject: `[n0va.dev] ${subject}`,
+      run: (async () => {
+        const [ownerPublicKey, signingKey] = await Promise.all([
+          loadPublicKey(PGP_ARMORED_KEY),
+          signingKeyPromise,
+        ]);
+        const mime = await prepareOpenPgpMime({
           text,
           html,
-        },
-      ),
+          recipientKey: ownerPublicKey,
+          signingKey,
+        });
+
+        await sendSmtpEmail(
+          {
+            host: smtpHost,
+            port,
+            user: smtpUser,
+            pass: smtpPass,
+            ehloDomain: 'n0va.dev',
+          },
+          {
+            from,
+            fromName: 'n0va.dev Contact Form',
+            to,
+            replyTo: email,
+            replyToName: name,
+            subject: '[n0va.dev] New encrypted contact submission',
+            text,
+            html,
+            rawMime: {
+              contentType: mime.contentType,
+              body: mime.body,
+            },
+          },
+        );
+      })(),
     });
   }
 
@@ -508,19 +529,8 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (email.toLowerCase() !== fromEmail.toLowerCase()) {
       try {
-        const privateKeyArmored = env.NO_REPLY_PGP_PRIVATE_KEY?.trim();
-        const passphrase = env.NO_REPLY_PGP_PASSPHRASE?.trim();
-
         const [signingKey, recipientLookup] = await Promise.all([
-          privateKeyArmored
-            ? loadSigningKey(privateKeyArmored, passphrase).catch((err) => {
-                console.warn(
-                  '[contact] Failed to load NO_REPLY_PGP_PRIVATE_KEY:',
-                  err instanceof Error ? err.message : String(err),
-                );
-                return null;
-              })
-            : Promise.resolve(null),
+          signingKeyPromise,
           lookupOpenPgpKey(email),
         ]);
 
