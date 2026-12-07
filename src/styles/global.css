@@ -220,8 +220,3 @@
 .shell-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgb(255 255 255 / 0.32);
 }
-
-.mask-redbull {
-  mask: url('/img/icons/redbull.svg') center / contain no-repeat;
-  -webkit-mask: url('/img/icons/redbull.svg') center / contain no-repeat;
-}

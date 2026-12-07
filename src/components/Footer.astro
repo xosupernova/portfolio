@@ -26,12 +26,17 @@ const currentYear = new Date().getFullYear();
           {parts.map((part) =>
             typeof part === 'string' ? (
               <span>{part}</span>
-            ) : 'maskIcon' in part ? (
-              <span
+            ) : 'img' in part ? (
+              <img
+                src={part.img}
+                alt=""
+                width={part.width}
+                height={part.height}
+                loading="lazy"
+                decoding="async"
                 aria-hidden="true"
                 class:list={[
-                  'inline-block size-5 bg-current align-middle',
-                  part.maskIcon,
+                  'inline-block object-contain align-middle',
                   part.className,
                 ]}
               />

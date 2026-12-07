@@ -455,7 +455,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
 export type PoweredByPart =
   | string
   | { icon: string; className?: string }
-  | { maskIcon: string; className?: string };
+  | { img: string; width: number; height: number; className?: string };
 
 export const POWERED_BY_VARIANTS: PoweredByPart[][] = [
   [{ icon: 'custom:tesco' }, ' meal deals'],
@@ -464,14 +464,23 @@ export const POWERED_BY_VARIANTS: PoweredByPart[][] = [
     { icon: 'custom:greggs', className: 'scale-110' },
     ' steakbakes like they are glue',
   ],
-  ['infinite ', { icon: 'custom:redbull', className: 'w-8' }, ' cans'],
+  [
+    'infinite ',
+    {
+      img: '/img/icons/redbull.svg',
+      width: 32,
+      height: 20,
+      className: 'h-5 w-8',
+    },
+    ' cans',
+  ],
   ['waiting for ', { icon: 'custom:nationalrail' }, ' to update the PIS'],
   ['an emotional support ', { icon: 'custom:shark' }, ' blåhaj'],
   ['blaming DNS until it actually is DNS'],
   ['testing in production on a Friday at 16:59'],
   ['one ', { icon: 'devicon:docker' }, ' container held together by duct tape'],
   ['force pushing to master and praying'],
-  ['a ', { icon: 'devicon:linux' }, ' box I dare not reboot'],
+  ['an ', { icon: 'devicon:archlinux' }, ' box I dare not reboot'],
   ['a rail replacement bus service'],
   [
     '3am ',
