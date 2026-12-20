@@ -5,5 +5,5 @@ allowBuilds:
   sharp: true
   workerd: true
 
-# overrides:
-#   ws@>=8.0.0 <8.23.0: '>=8.23.0'
+overrides:
+  css-what@<8.1.0: '>=8.1.0'
