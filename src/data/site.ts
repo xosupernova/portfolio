@@ -243,7 +243,7 @@ export const HARDWARE_SPECS: HardwareMachine[] = [
       { label: 'CPU', value: 'AMD Ryzen 9 5900X (12C / 24T @ 4.95 GHz)' },
       { label: 'GPU', value: 'NVIDIA GeForce RTX 3070 (8 GB)' },
       { label: 'Memory', value: '32 GB RAM' },
-      { label: 'Storage', value: '2 TB SSD (Btrfs) + 1 TB SSD (exFAT)' },
+      { label: 'Storage', value: '2 TB SSD (Btrfs) + 1 TB SSD (ext4)' },
       {
         label: 'Displays',
         value: '34" 3440×1440 @ 165 Hz + 27" 1920×1080 @ 60 Hz',
